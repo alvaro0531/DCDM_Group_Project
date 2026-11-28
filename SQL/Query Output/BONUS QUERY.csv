@@ -1,0 +1,415 @@
+"gene_symbol","gene_accession_id","parameter_id","parameter_name","procedure_name","group_id","group_name","p_value"
+Grk5,MGI:109161,,Hemizygous males viability,Viability Primary Screen,,,
+Grk5,MGI:109161,,PBS Peak Expiratory Flow,Challenge Whole Body Plethysmography,,,0.002144602
+Grk5,MGI:109161,,PBS Tidal volume,Challenge Whole Body Plethysmography,,,0.009402399
+Grk5,MGI:109161,,"12.5 Mch Tidal volume",Challenge Whole Body Plethysmography,,,0.021685124
+Grk5,MGI:109161,,"25 Mch Tidal volume",Challenge Whole Body Plethysmography,,,0.032596894
+Grk5,MGI:109161,,ST,Electrocardiogram (ECG),,,0.072696646
+Grk5,MGI:109161,,PR,Electrocardiogram (ECG),,,0.078056706
+Grk5,MGI:109161,,PBS Inspiratory time,Challenge Whole Body Plethysmography,,,0.078077325
+Grk5,MGI:109161,,baseline Peak Expiratory Flow,Challenge Whole Body Plethysmography,,,0.102706756
+Grk5,MGI:109161,,HR,Electrocardiogram (ECG),,,0.201809532
+Grk5,MGI:109161,,"50 Mch Expiratory time",Challenge Whole Body Plethysmography,,,0.223611479
+Grk5,MGI:109161,,baseline Tidal volume,Challenge Whole Body Plethysmography,,,0.250555733
+Grk5,MGI:109161,,"50 Mch Inspiratory time",Challenge Whole Body Plethysmography,,,0.289939969
+Grk5,MGI:109161,,"50 Mch Peak Expiratory Flow",Challenge Whole Body Plethysmography,,,0.426297405
+Grk5,MGI:109161,,baseline Enhanced pause,Challenge Whole Body Plethysmography,,,0.5229706
+Grk5,MGI:109161,,Body weight,Challenge Whole Body Plethysmography,,,0.551100619
+Grk5,MGI:109161,,PBS Expiratory time,Challenge Whole Body Plethysmography,,,0.577622188
+Grk5,MGI:109161,,"12.5 Mch Enhanced pause",Challenge Whole Body Plethysmography,,,0.582704431
+Grk5,MGI:109161,,"12.5 Mch Expiratory time",Challenge Whole Body Plethysmography,,,0.67609785
+Grk5,MGI:109161,,PBS Enhanced pause,Challenge Whole Body Plethysmography,,,0.788117048
+Grk5,MGI:109161,,"25 Mch Expiratory time",Challenge Whole Body Plethysmography,,,0.886101511
+Grk5,MGI:109161,,Gross Findings Female,Fertility of Homozygous Knock-out Mice,,,1.0
+Grk5,MGI:109161,,Heterozygous animals viability,Viability Primary Screen,,,1.0
+Grk5,MGI:109161,,Gross Findings Male,Fertility of Homozygous Knock-out Mice,,,1.0
+Grk5,MGI:109161,,Homozygous females viability,Viability Primary Screen,,,1.0
+Grk5,MGI:109161,,Homozygous animals viability,Viability Primary Screen,,,1.0
+Grk5,MGI:109161,IMPC_GRS_011_001,Forelimb and hindlimb grip strength normalised against body weight,Grip Strength,1,Behaviour,0.0009359851914386
+Grk5,MGI:109161,IMPC_GRS_009_001,Forelimb and hindlimb grip strength measurement mean,Grip Strength,1,Behaviour,0.002526333
+Grk5,MGI:109161,IMPC_ACS_035_001,% Pre-pulse inhibition - PPI3,Acoustic Startle and Pre-pulse Inhibition (PPI),1,Behaviour,0.007631381
+Grk5,MGI:109161,IMPC_CSD_026_001,Head morphology,Combined SHIRPA and Dysmorphology,1,Behaviour,0.011852776
+Grk5,MGI:109161,IMPC_ACS_034_001,% Pre-pulse inhibition - PPI2,Acoustic Startle and Pre-pulse Inhibition (PPI),1,Behaviour,0.029058908
+Grk5,MGI:109161,IMPC_ACS_037_001,% Pre-pulse inhibition - Global,Acoustic Startle and Pre-pulse Inhibition (PPI),1,Behaviour,0.062114297
+Grk5,MGI:109161,IMPC_OFD_017_001,Center average speed,Open Field,1,Behaviour,0.117492906
+Grk5,MGI:109161,IMPC_ACS_033_001,% Pre-pulse inhibition - PPI1,Acoustic Startle and Pre-pulse Inhibition (PPI),1,Behaviour,0.4880205
+Grk5,MGI:109161,IMPC_OFD_009_001,Whole arena average speed,Open Field,1,Behaviour,0.694304097
+Grk5,MGI:109161,IMPC_OFD_014_001,Center distance travelled,Open Field,1,Behaviour,0.715143644
+Grk5,MGI:109161,IMPC_OFD_010_001,Periphery distance travelled,Open Field,1,Behaviour,0.74880767
+Grk5,MGI:109161,IMPC_OFD_013_001,Periphery average speed,Open Field,1,Behaviour,0.826190855
+Grk5,MGI:109161,IMPC_CSD_032_001,Locomotor activity,Combined SHIRPA and Dysmorphology,1,Behaviour,0.876355024
+Grk5,MGI:109161,IMPC_CSD_009_001,Coat - color pattern - head,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Grk5,MGI:109161,IMPC_CSD_039_001,Limb grasp,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Grk5,MGI:109161,IMPC_CSD_051_002,Hindlimb nail - number,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Grk5,MGI:109161,IMPC_CSD_004_001,Tail - morphology,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Grk5,MGI:109161,IMPC_CSD_024_001,Vibrissae - appearance,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Grk5,MGI:109161,IMPC_CSD_050_002,Forelimb nail - number,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Grk5,MGI:109161,IMPC_CSD_070_001,Lower teeth appearance,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Grk5,MGI:109161,IMPC_CSD_012_001,Coat - hair distribution - head,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Grk5,MGI:109161,IMPC_CSD_038_001,Trunk curl,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Grk5,MGI:109161,IMPC_CSD_028_001,Snout size,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Grk5,MGI:109161,IMPC_CSD_002_001,Tail - length,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Grk5,MGI:109161,IMPC_CSD_068_001,Teeth presence,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Grk5,MGI:109161,IMPC_CSD_048_002,Forelimb digit - shape,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Grk5,MGI:109161,IMPC_ABR_004_001,"6kHz-evoked ABR Threshold",Auditory Brain Stem Response,2,Brain,
+Grk5,MGI:109161,IMPC_ABR_002_001,Click-evoked ABR threshold,Auditory Brain Stem Response,2,Brain,0.009811267
+Grk5,MGI:109161,IMPC_ABR_006_001,"12kHz-evoked ABR Threshold",Auditory Brain Stem Response,2,Brain,0.027027027
+Grk5,MGI:109161,IMPC_ABR_008_001,"18kHz-evoked ABR Threshold",Auditory Brain Stem Response,2,Brain,0.032085561
+Grk5,MGI:109161,IMPC_ABR_010_001,"24kHz-evoked ABR Threshold",Auditory Brain Stem Response,2,Brain,0.053475936
+Grk5,MGI:109161,IMPC_IPG_012_001,Area under glucose response curve,Intraperitoneal glucose tolerance test (IPGTT),3,Clinical_chemistry_and_metabolism,0.025433316
+Grk5,MGI:109161,IMPC_CBC_017_001,Triglycerides,Clinical Chemistry,3,Clinical_chemistry_and_metabolism,0.28325166
+Grk5,MGI:109161,IMPC_CBC_009_001,Calcium,Clinical Chemistry,3,Clinical_chemistry_and_metabolism,0.318574155
+Grk5,MGI:109161,IMPC_CBC_018_001,Glucose,Clinical Chemistry,3,Clinical_chemistry_and_metabolism,0.362731198
+Grk5,MGI:109161,IMPC_CBC_008_001,Total bilirubin,Clinical Chemistry,3,Clinical_chemistry_and_metabolism,0.398823598
+Grk5,MGI:109161,IMPC_CBC_007_001,Albumin,Clinical Chemistry,3,Clinical_chemistry_and_metabolism,0.687746677
+Grk5,MGI:109161,IMPC_INS_001_001,Insulin,Insulin Blood Level,3,Clinical_chemistry_and_metabolism,0.769360928
+Grk5,MGI:109161,IMPC_CBC_004_001,Urea (Blood Urea Nitrogen - BUN),Clinical Chemistry,3,Clinical_chemistry_and_metabolism,0.884055936
+Grk5,MGI:109161,IMPC_HEM_005_001,Mean cell volume,Hematology,4,Haematology_and_immunophenotyping,0.00519677
+Grk5,MGI:109161,IMPC_HEM_019_001,Mean platelet volume,Hematology,4,Haematology_and_immunophenotyping,0.080261086
+Grk5,MGI:109161,IMPC_HEM_002_001,Red blood cell count,Hematology,4,Haematology_and_immunophenotyping,0.086649456
+Grk5,MGI:109161,IMPC_HEM_036_001,Eosinophil cell count,Hematology,4,Haematology_and_immunophenotyping,0.125608804
+Grk5,MGI:109161,IMPC_HEM_033_001,Monocyte differential count,Hematology,4,Haematology_and_immunophenotyping,0.269461292
+Grk5,MGI:109161,IMPC_HEM_031_001,Lymphocyte differential count,Hematology,4,Haematology_and_immunophenotyping,0.633942166
+Grk5,MGI:109161,IMPC_HEM_035_001,Eosinophil differential count,Hematology,4,Haematology_and_immunophenotyping,0.698762607
+Grk5,MGI:109161,IMPC_HEM_034_001,Monocyte cell count,Hematology,4,Haematology_and_immunophenotyping,0.776253946
+Grk5,MGI:109161,IMPC_HEM_030_001,Neutrophil cell count,Hematology,4,Haematology_and_immunophenotyping,0.850375078
+Grk5,MGI:109161,IMPC_HEM_037_001,Basophil cell count,Hematology,4,Haematology_and_immunophenotyping,0.879172345
+Grk5,MGI:109161,IMPC_DXA_004_001,Bone Mineral Density (excluding skull),Body Composition (DEXA lean/fat),5,Images,0.324724313
+Grk5,MGI:109161,IMPC_DXA_009_001,Fat/Body weight,Body Composition (DEXA lean/fat),5,Images,0.424671891
+Grk5,MGI:109161,IMPC_DXA_003_001,Lean mass,Body Composition (DEXA lean/fat),5,Images,0.50381089
+Grk5,MGI:109161,IMPC_DXA_005_001,Bone Mineral Content (excluding skull),Body Composition (DEXA lean/fat),5,Images,0.659212651
+Grk5,MGI:109161,IMPC_DXA_007_001,BMC/Body weight,Body Composition (DEXA lean/fat),5,Images,0.708286339
+Grk5,MGI:109161,IMPC_DXA_008_001,Lean/Body weight,Body Composition (DEXA lean/fat),5,Images,0.96144206
+Grk5,MGI:109161,IMPC_DXA_010_001,Bone Area,Body Composition (DEXA lean/fat),5,Images,0.972950969
+Grk5,MGI:109161,IMPC_EYE_027_001,Persistence of hyaloid vascular system,Eye Morphology,5,Images,1.0
+Grk5,MGI:109161,IMPC_EYE_011_001,Pupil Position,Eye Morphology,5,Images,1.0
+Grk5,MGI:109161,IMPC_EYE_009_001,Corneal vascularization,Eye Morphology,5,Images,1.0
+Grk5,MGI:109161,IMPC_EYE_017_001,Lens Opacity,Eye Morphology,5,Images,1.0
+Grk5,MGI:109161,IMPC_EYE_012_001,Pupil Shape,Eye Morphology,5,Images,1.0
+Grk5,MGI:109161,IMPC_EYE_015_001,Iris Pigmentation,Eye Morphology,5,Images,1.0
+Grk5,MGI:109161,IMPC_XRY_003_001,Maxilla/Pre-maxilla,X-ray,5,Images,1.0
+Grk5,MGI:109161,IMPC_XRY_012_001,Pelvis,X-ray,5,Images,1.0
+Grk5,MGI:109161,IMPC_EYE_003_001,Eye Hemorrhage or Blood Presence,Eye Morphology,5,Images,1.0
+Grk5,MGI:109161,IMPC_EYE_010_001,Iris/Pupil,Eye Morphology,5,Images,1.0
+Grk5,MGI:109161,IMPC_XRY_030_001,Brachydactyly,X-ray,5,Images,1.0
+Grk5,MGI:109161,IMPC_XRY_027_001,Joints,X-ray,5,Images,1.0
+Grk5,MGI:109161,IMPC_EYE_019_001,Synechia,Eye Morphology,5,Images,1.0
+Grk5,MGI:109161,IMPC_EYE_092_002,Retina (combined),Eye Morphology,5,Images,1.0
+Grk5,MGI:109161,UCD_OWT_029_001,Body length,Organ Weight,6,Weight,0.00988275
+Grk5,MGI:109161,UCD_OWT_020_001,Right testis weight,Organ Weight,6,Weight,0.078880017
+Grk5,MGI:109161,UCD_OWT_019_001,Left testis weight,Organ Weight,6,Weight,0.089435269
+Grk5,MGI:109161,UCD_OWT_005_001,Right kidney,Organ Weight,6,Weight,0.317058975
+Grk5,MGI:109161,UCD_OWT_010_001,Brain weight,Organ Weight,6,Weight,0.351763314
+Grk5,MGI:109161,UCD_OWT_004_001,Left kidney,Organ Weight,6,Weight,0.505500623
+Grk5,MGI:109161,UCD_OWT_012_001,Right lung weight,Organ Weight,6,Weight,0.64668185
+Grk5,MGI:109161,IMPC_HWT_008_001,Heart weight,Heart Weight,6,Weight,0.859553274
+Grk5,MGI:109161,UCD_OWT_002_001,Heart weight,Organ Weight,6,Weight,0.9260638
+Parpbp,MGI:1922567,,ST,Electrocardiogram (ECG),,,0.152441582
+Parpbp,MGI:1922567,,HRV,Electrocardiogram (ECG),,,0.498335308
+Parpbp,MGI:1922567,,PQ,Electrocardiogram (ECG),,,0.645175158
+Parpbp,MGI:1922567,,PR,Electrocardiogram (ECG),,,0.741998992
+Parpbp,MGI:1922567,,HR,Electrocardiogram (ECG),,,0.923665809
+Parpbp,MGI:1922567,,RR,Electrocardiogram (ECG),,,0.953411164
+Parpbp,MGI:1922567,,Viability Outcome,Viability Primary Screen,,,1.0
+Parpbp,MGI:1922567,,Gross Findings Female,Fertility of Homozygous Knock-out Mice,,,1.0
+Parpbp,MGI:1922567,IMPC_CSD_032_001,Locomotor activity,Combined SHIRPA and Dysmorphology,1,Behaviour,0.020108291
+Parpbp,MGI:1922567,IMPC_GRS_008_001,Forelimb grip strength measurement mean,Grip Strength,1,Behaviour,0.045412088
+Parpbp,MGI:1922567,JAX_LDT_005_001,Time mobile dark side,Light-Dark Test,1,Behaviour,0.122679105
+Parpbp,MGI:1922567,JAX_HBD_001_001,Total holepokes,,1,Behaviour,0.141193003
+Parpbp,MGI:1922567,JAX_LDT_009_001,Percent time in light,Light-Dark Test,1,Behaviour,0.234011811
+Parpbp,MGI:1922567,IMPC_CSD_039_001,Limb grasp,Combined SHIRPA and Dysmorphology,1,Behaviour,0.388001454
+Parpbp,MGI:1922567,JAX_LDT_001_001,Side changes,Light-Dark Test,1,Behaviour,0.537393431
+Parpbp,MGI:1922567,IMPC_GRS_010_001,Forelimb grip strength normalised against body weight,Grip Strength,1,Behaviour,0.701024551
+Parpbp,MGI:1922567,JAX_LDT_006_001,Fecal boli,Light-Dark Test,1,Behaviour,0.821291617
+Parpbp,MGI:1922567,JAX_OFD_020_001,Distance travelled - total,Open Field,1,Behaviour,0.968266181
+Parpbp,MGI:1922567,JAX_OFD_009_001,Whole arena average speed,Open Field,1,Behaviour,0.96981922
+Parpbp,MGI:1922567,IMPC_CSD_070_001,Lower teeth appearance,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Parpbp,MGI:1922567,IMPC_CSD_037_001,Unexpected behaviors,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Parpbp,MGI:1922567,IMPC_CSD_072_001,Genitalia - size,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Parpbp,MGI:1922567,IMPC_CSD_015_001,Coat - hair texture / appearance - head,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Parpbp,MGI:1922567,IMPC_CSD_074_001,Mouth morphology,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Parpbp,MGI:1922567,IMPC_CSD_036_001,Startle response,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Parpbp,MGI:1922567,IMPC_CSD_014_001,Coat - hair texture / appearance - back,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Parpbp,MGI:1922567,IMPC_CSD_026_001,Head morphology,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Parpbp,MGI:1922567,IMPC_CSD_016_001,Coat - hair texture / appearance - abdomen,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Parpbp,MGI:1922567,IMPC_CSD_078_001,Vocalization,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Parpbp,MGI:1922567,IMPC_CSD_012_001,Coat - hair distribution - head,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Parpbp,MGI:1922567,IMPC_CSD_024_001,Vibrissae - appearance,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Parpbp,MGI:1922567,IMPC_CSD_013_001,Coat - hair distribution - abdomen,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Parpbp,MGI:1922567,IMPC_CSD_062_001,Skin texture - whole body,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Parpbp,MGI:1922567,IMPC_CSD_038_001,Trunk curl,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Parpbp,MGI:1922567,IMPC_CSD_028_001,Snout size,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Parpbp,MGI:1922567,IMPC_CSD_050_001,Forelimb nail - number,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Parpbp,MGI:1922567,IMPC_CSD_004_001,Tail - morphology,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Parpbp,MGI:1922567,IMPC_CSD_029_001,Activity (body position),Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Parpbp,MGI:1922567,IMPC_ABR_004_001,"6kHz-evoked ABR Threshold",Auditory Brain Stem Response,2,Brain,0.026687598
+Parpbp,MGI:1922567,IMPC_ABR_012_001,"30kHz-evoked ABR Threshold",Auditory Brain Stem Response,2,Brain,0.039123631
+Parpbp,MGI:1922567,IMPC_ABR_010_001,"24kHz-evoked ABR Threshold",Auditory Brain Stem Response,2,Brain,0.0453125
+Parpbp,MGI:1922567,IMPC_IPG_010_001,Fasted blood glucose concentration,Intraperitoneal glucose tolerance test (IPGTT),3,Clinical_chemistry_and_metabolism,0.024194116
+Parpbp,MGI:1922567,IMPC_CBC_008_001,Total bilirubin,Clinical Chemistry,3,Clinical_chemistry_and_metabolism,0.032508844
+Parpbp,MGI:1922567,IMPC_CBC_058_001,Cholesterol ratio,Clinical Chemistry,3,Clinical_chemistry_and_metabolism,0.11223269
+Parpbp,MGI:1922567,IMPC_CBC_005_001,Creatinine,Clinical Chemistry,3,Clinical_chemistry_and_metabolism,0.155492299
+Parpbp,MGI:1922567,IMPC_CBC_016_001,HDL-cholesterol,Clinical Chemistry,3,Clinical_chemistry_and_metabolism,0.175222858
+Parpbp,MGI:1922567,IMPC_CBC_017_001,Triglycerides,Clinical Chemistry,3,Clinical_chemistry_and_metabolism,0.185713642
+Parpbp,MGI:1922567,IMPC_CBC_015_001,Total cholesterol,Clinical Chemistry,3,Clinical_chemistry_and_metabolism,0.218384159
+Parpbp,MGI:1922567,IMPC_CBC_012_001,Aspartate aminotransferase,Clinical Chemistry,3,Clinical_chemistry_and_metabolism,0.251841375
+Parpbp,MGI:1922567,IMPC_CBC_004_001,Urea (Blood Urea Nitrogen - BUN),Clinical Chemistry,3,Clinical_chemistry_and_metabolism,0.262659652
+Parpbp,MGI:1922567,IMPC_CBC_014_001,Alkaline phosphatase,Clinical Chemistry,3,Clinical_chemistry_and_metabolism,0.273623998
+Parpbp,MGI:1922567,IMPC_IPG_012_001,Area under glucose response curve,Intraperitoneal glucose tolerance test (IPGTT),3,Clinical_chemistry_and_metabolism,0.372194663
+Parpbp,MGI:1922567,IMPC_CBC_013_001,Alanine aminotransferase,Clinical Chemistry,3,Clinical_chemistry_and_metabolism,0.373781007
+Parpbp,MGI:1922567,IMPC_CBC_006_001,Total protein,Clinical Chemistry,3,Clinical_chemistry_and_metabolism,0.46306286
+Parpbp,MGI:1922567,IMPC_IPG_011_001,Initial response to glucose challenge,Intraperitoneal glucose tolerance test (IPGTT),3,Clinical_chemistry_and_metabolism,0.74562749
+Parpbp,MGI:1922567,IMPC_CBC_010_001,Phosphorus,Clinical Chemistry,3,Clinical_chemistry_and_metabolism,0.887993342
+Parpbp,MGI:1922567,IMPC_CBC_009_001,Calcium,Clinical Chemistry,3,Clinical_chemistry_and_metabolism,0.95346073
+Parpbp,MGI:1922567,IMPC_CBC_007_001,Albumin,Clinical Chemistry,3,Clinical_chemistry_and_metabolism,0.981465078
+Parpbp,MGI:1922567,IMPC_HEM_008_001,Platelet count,Hematology,4,Haematology_and_immunophenotyping,0.276394579
+Parpbp,MGI:1922567,IMPC_HEM_006_001,Mean corpuscular hemoglobin,Hematology,4,Haematology_and_immunophenotyping,0.318380352
+Parpbp,MGI:1922567,IMPC_HEM_003_001,Hemoglobin,Hematology,4,Haematology_and_immunophenotyping,0.676504087
+Parpbp,MGI:1922567,IMPC_HEM_004_001,Hematocrit,Hematology,4,Haematology_and_immunophenotyping,0.712229619
+Parpbp,MGI:1922567,IMPC_HEM_002_001,Red blood cell count,Hematology,4,Haematology_and_immunophenotyping,0.956007981
+Parpbp,MGI:1922567,IMPC_DXA_004_001,Bone Mineral Density (excluding skull),Body Composition (DEXA lean/fat),5,Images,0.448712225
+Parpbp,MGI:1922567,IMPC_DXA_005_001,Bone Mineral Content (excluding skull),Body Composition (DEXA lean/fat),5,Images,0.559647503
+Parpbp,MGI:1922567,IMPC_DXA_010_001,Bone Area,Body Composition (DEXA lean/fat),5,Images,0.582900374
+Parpbp,MGI:1922567,IMPC_EYE_092_001,Retina (combined),Eye Morphology,5,Images,0.613687961
+Parpbp,MGI:1922567,IMPC_DXA_008_001,Lean/Body weight,Body Composition (DEXA lean/fat),5,Images,0.614736179
+Parpbp,MGI:1922567,IMPC_DXA_007_001,BMC/Body weight,Body Composition (DEXA lean/fat),5,Images,0.807143132
+Parpbp,MGI:1922567,IMPC_DXA_003_001,Lean mass,Body Composition (DEXA lean/fat),5,Images,0.872916713
+Parpbp,MGI:1922567,IMPC_EYE_081_001,Corneal deposits,Eye Morphology,5,Images,1.0
+Parpbp,MGI:1922567,IMPC_EYE_011_001,Pupil Position,Eye Morphology,5,Images,1.0
+Parpbp,MGI:1922567,IMPC_EYE_019_001,Synechia,Eye Morphology,5,Images,1.0
+Parpbp,MGI:1922567,IMPC_EYE_018_001,Fusion between cornea and lens,Eye Morphology,5,Images,1.0
+Parpbp,MGI:1922567,IMPC_EYE_008_001,Corneal opacity,Eye Morphology,5,Images,1.0
+Parpbp,MGI:1922567,IMPC_EYE_014_001,Pupil Light Response,Eye Morphology,5,Images,1.0
+Parpbp,MGI:1922567,IMPC_EYE_016_001,Lens,Eye Morphology,5,Images,1.0
+Parpbp,MGI:1922567,IMPC_EYE_025_001,Retinal Blood Vessels Structure,Eye Morphology,5,Images,1.0
+Parpbp,MGI:1922567,IMPC_EYE_006_001,Narrow eye opening,Eye Morphology,5,Images,1.0
+Parpbp,MGI:1922567,IMPC_EYE_007_001,Cornea,Eye Morphology,5,Images,1.0
+Parpbp,MGI:1922567,IMPC_EYE_015_001,Iris Pigmentation,Eye Morphology,5,Images,1.0
+Parpbp,MGI:1922567,IMPC_EYE_003_001,Eye Hemorrhage or Blood Presence,Eye Morphology,5,Images,1.0
+Parpbp,MGI:1922567,IMPC_EYE_005_001,Eyelid closure,Eye Morphology,5,Images,1.0
+Parpbp,MGI:1922567,IMPC_HWT_008_001,Heart weight,Heart Weight,6,Weight,0.660318478
+Rhbdl2,MGI:3608413,,PR,Electrocardiogram (ECG),,,0.234406426
+Rhbdl2,MGI:3608413,,rMSSD,Electrocardiogram (ECG),,,0.388886517
+Rhbdl2,MGI:3608413,,RR,Electrocardiogram (ECG),,,0.47780263
+Rhbdl2,MGI:3608413,,PQ,Electrocardiogram (ECG),,,0.741308785
+Rhbdl2,MGI:3608413,,CV,Electrocardiogram (ECG),,,0.897165379
+Rhbdl2,MGI:3608413,,Gross Findings Female,Fertility of Homozygous Knock-out Mice,,,1.0
+Rhbdl2,MGI:3608413,,Gross Findings Male,Fertility of Homozygous Knock-out Mice,,,1.0
+Rhbdl2,MGI:3608413,JAX_SLW_007_001,Light sleep bout lengths mean,,1,Behaviour,
+Rhbdl2,MGI:3608413,IMPC_CSD_032_001,Locomotor activity,Combined SHIRPA and Dysmorphology,1,Behaviour,0.008699338
+Rhbdl2,MGI:3608413,JAX_LDT_007_001,Latency to first transition into dark,Light-Dark Test,1,Behaviour,0.009290749
+Rhbdl2,MGI:3608413,JAX_LDT_001_001,Side changes,Light-Dark Test,1,Behaviour,0.061662815
+Rhbdl2,MGI:3608413,JAX_SLW_012_001,Peak wake with respect to dark onset median,,1,Behaviour,0.061866361
+Rhbdl2,MGI:3608413,JAX_SLW_002_001,Sleep daily percent,,1,Behaviour,0.082267674
+Rhbdl2,MGI:3608413,IMPC_ACS_033_001,% Pre-pulse inhibition - PPI1,Acoustic Startle and Pre-pulse Inhibition (PPI),1,Behaviour,0.257731847
+Rhbdl2,MGI:3608413,JAX_LDT_004_001,Dark side time spent,Light-Dark Test,1,Behaviour,0.267102561
+Rhbdl2,MGI:3608413,JAX_LDT_002_001,Light side time spent,Light-Dark Test,1,Behaviour,0.267102561
+Rhbdl2,MGI:3608413,JAX_OFD_013_001,Periphery average speed,Open Field,1,Behaviour,0.273696351
+Rhbdl2,MGI:3608413,IMPC_ACS_006_001,Response amplitude - S,Acoustic Startle and Pre-pulse Inhibition (PPI),1,Behaviour,0.323776027
+Rhbdl2,MGI:3608413,JAX_LDT_003_001,Time mobile light side,Light-Dark Test,1,Behaviour,0.324488288
+Rhbdl2,MGI:3608413,IMPC_CSD_039_001,Limb grasp,Combined SHIRPA and Dysmorphology,1,Behaviour,0.390240382
+Rhbdl2,MGI:3608413,JAX_ROT_002_001,Average duration,,1,Behaviour,0.396153611
+Rhbdl2,MGI:3608413,JAX_SLW_008_001,Light sleep bout lengths standard deviation,,1,Behaviour,0.421829923
+Rhbdl2,MGI:3608413,JAX_OFD_022_001,Percentage center time,Open Field,1,Behaviour,0.424751457
+Rhbdl2,MGI:3608413,JAX_OFD_012_001,Periphery permanence time,Open Field,1,Behaviour,0.425179614
+Rhbdl2,MGI:3608413,JAX_OFD_021_001,Number of rears - total,Open Field,1,Behaviour,0.428267586
+Rhbdl2,MGI:3608413,JAX_SLW_014_001,Breath rate during sleep standard deviation,,1,Behaviour,0.432309037
+Rhbdl2,MGI:3608413,JAX_TLS_001_001,Time immobile,,1,Behaviour,0.455370525
+Rhbdl2,MGI:3608413,IMPC_ACS_006_001,Response amplitude - S,Acoustic Startle and Pre-pulse Inhibition (PPI),1,Behaviour,0.468942378
+Rhbdl2,MGI:3608413,JAX_HBD_001_001,Total holepokes,,1,Behaviour,0.535858824
+Rhbdl2,MGI:3608413,IMPC_ACS_037_001,% Pre-pulse inhibition - Global,Acoustic Startle and Pre-pulse Inhibition (PPI),1,Behaviour,0.570392447
+Rhbdl2,MGI:3608413,JAX_ECT_011_001,mA threshold inducing clonic seizure,,1,Behaviour,0.581364095
+Rhbdl2,MGI:3608413,JAX_SLW_004_001,Sleep dark phase percent,,1,Behaviour,0.608385177
+Rhbdl2,MGI:3608413,JAX_LDT_006_001,Fecal boli,Light-Dark Test,1,Behaviour,0.617643028
+Rhbdl2,MGI:3608413,IMPC_CSD_078_001,Vocalization,Combined SHIRPA and Dysmorphology,1,Behaviour,0.619469108
+Rhbdl2,MGI:3608413,IMPC_GRS_011_001,Forelimb and hindlimb grip strength normalised against body weight,Grip Strength,1,Behaviour,0.628160502
+Rhbdl2,MGI:3608413,IMPC_ACS_035_001,% Pre-pulse inhibition - PPI3,Acoustic Startle and Pre-pulse Inhibition (PPI),1,Behaviour,0.629496455
+Rhbdl2,MGI:3608413,IMPC_GRS_009_001,Forelimb and hindlimb grip strength measurement mean,Grip Strength,1,Behaviour,0.705196338
+Rhbdl2,MGI:3608413,JAX_LDT_005_001,Time mobile dark side,Light-Dark Test,1,Behaviour,0.719904536
+Rhbdl2,MGI:3608413,JAX_OFD_017_001,Center average speed,Open Field,1,Behaviour,0.8070843
+Rhbdl2,MGI:3608413,JAX_LDT_008_001,Percent time in dark,Light-Dark Test,1,Behaviour,0.819223342
+Rhbdl2,MGI:3608413,JAX_SLW_006_001,Sleep bout lengths standard deviation,,1,Behaviour,0.824381815
+Rhbdl2,MGI:3608413,IMPC_CSD_044_001,Forelimb digit - number,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Rhbdl2,MGI:3608413,IMPC_CSD_033_001,Gait,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Rhbdl2,MGI:3608413,IMPC_CSD_072_001,Genitalia - size,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Rhbdl2,MGI:3608413,IMPC_CSD_006_001,Coat - color - head,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Rhbdl2,MGI:3608413,IMPC_CSD_062_001,Skin texture - whole body,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Rhbdl2,MGI:3608413,IMPC_CSD_050_001,Forelimb nail - number,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Rhbdl2,MGI:3608413,IMPC_CSD_070_001,Lower teeth appearance,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Rhbdl2,MGI:3608413,IMPC_CSD_024_001,Vibrissae - appearance,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Rhbdl2,MGI:3608413,IMPC_CSD_010_001,Coat - color pattern - abdomen,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Rhbdl2,MGI:3608413,IMPC_CSD_045_001,Hindlimb digit - number,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Rhbdl2,MGI:3608413,IMPC_CSD_016_001,Coat - hair texture / appearance - abdomen,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Rhbdl2,MGI:3608413,IMPC_CSD_037_001,Unexpected behaviors,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Rhbdl2,MGI:3608413,IMPC_CSD_004_001,Tail - morphology,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Rhbdl2,MGI:3608413,IMPC_ABR_006_001,"12kHz-evoked ABR Threshold",Auditory Brain Stem Response,2,Brain,0.026490066
+Rhbdl2,MGI:3608413,IMPC_PAT_016_002,Spleen,Gross Pathology and Tissue Collection,2,Brain,1.0
+Rhbdl2,MGI:3608413,IMPC_PAT_017_002,Kidney,Gross Pathology and Tissue Collection,2,Brain,1.0
+Rhbdl2,MGI:3608413,IMPC_PAT_006_002,Heart,Gross Pathology and Tissue Collection,2,Brain,1.0
+Rhbdl2,MGI:3608413,IMPC_PAT_015_002,Pancreas,Gross Pathology and Tissue Collection,2,Brain,1.0
+Rhbdl2,MGI:3608413,IMPC_PAT_023_002,Urinary bladder,Gross Pathology and Tissue Collection,2,Brain,1.0
+Rhbdl2,MGI:3608413,IMPC_IPG_012_001,Area under glucose response curve,Intraperitoneal glucose tolerance test (IPGTT),3,Clinical_chemistry_and_metabolism,
+Rhbdl2,MGI:3608413,IMPC_CBC_010_001,Phosphorus,Clinical Chemistry,3,Clinical_chemistry_and_metabolism,0.009278285
+Rhbdl2,MGI:3608413,IMPC_CBC_013_001,Alanine aminotransferase,Clinical Chemistry,3,Clinical_chemistry_and_metabolism,0.081495435
+Rhbdl2,MGI:3608413,JAX_URI_001_001,microAlbumin (calculated),,3,Clinical_chemistry_and_metabolism,0.093213558
+Rhbdl2,MGI:3608413,IMPC_CBC_004_001,Urea (Blood Urea Nitrogen - BUN),Clinical Chemistry,3,Clinical_chemistry_and_metabolism,0.111074796
+Rhbdl2,MGI:3608413,IMPC_CBC_007_001,Albumin,Clinical Chemistry,3,Clinical_chemistry_and_metabolism,0.202787823
+Rhbdl2,MGI:3608413,JAX_URI_002_001,Creatinine,,3,Clinical_chemistry_and_metabolism,0.235286044
+Rhbdl2,MGI:3608413,IMPC_CBC_015_001,Total cholesterol,Clinical Chemistry,3,Clinical_chemistry_and_metabolism,0.317250745
+Rhbdl2,MGI:3608413,JAX_URI_004_001,Magnesium,,3,Clinical_chemistry_and_metabolism,0.349227526
+Rhbdl2,MGI:3608413,IMPC_CBC_006_001,Total protein,Clinical Chemistry,3,Clinical_chemistry_and_metabolism,0.384762677
+Rhbdl2,MGI:3608413,IMPC_INS_001_001,Insulin,Insulin Blood Level,3,Clinical_chemistry_and_metabolism,0.43453122
+Rhbdl2,MGI:3608413,IMPC_CBC_016_001,HDL-cholesterol,Clinical Chemistry,3,Clinical_chemistry_and_metabolism,0.671472452
+Rhbdl2,MGI:3608413,IMPC_CBC_058_001,Cholesterol ratio,Clinical Chemistry,3,Clinical_chemistry_and_metabolism,0.766843076
+Rhbdl2,MGI:3608413,IMPC_IPG_010_001,Fasted blood glucose concentration,Intraperitoneal glucose tolerance test (IPGTT),3,Clinical_chemistry_and_metabolism,0.907784171
+Rhbdl2,MGI:3608413,IMPC_HEM_002_001,Red blood cell count,Hematology,4,Haematology_and_immunophenotyping,0.000000002485991
+Rhbdl2,MGI:3608413,IMPC_HEM_001_001,White blood cell count,Hematology,4,Haematology_and_immunophenotyping,0.01881272
+Rhbdl2,MGI:3608413,IMPC_HEM_008_001,Platelet count,Hematology,4,Haematology_and_immunophenotyping,0.129244302
+Rhbdl2,MGI:3608413,IMPC_HEM_006_001,Mean corpuscular hemoglobin,Hematology,4,Haematology_and_immunophenotyping,0.186367294
+Rhbdl2,MGI:3608413,IMPC_DXA_007_001,BMC/Body weight,Body Composition (DEXA lean/fat),5,Images,0.024176968
+Rhbdl2,MGI:3608413,IMPC_DXA_009_001,Fat/Body weight,Body Composition (DEXA lean/fat),5,Images,0.049471842
+Rhbdl2,MGI:3608413,IMPC_DXA_002_001,Fat mass,Body Composition (DEXA lean/fat),5,Images,0.098523746
+Rhbdl2,MGI:3608413,IMPC_EYE_007_001,Cornea,Eye Morphology,5,Images,0.144043554
+Rhbdl2,MGI:3608413,IMPC_EYE_016_001,Lens,Eye Morphology,5,Images,0.430482385
+Rhbdl2,MGI:3608413,IMPC_DXA_005_001,Bone Mineral Content (excluding skull),Body Composition (DEXA lean/fat),5,Images,0.56282527
+Rhbdl2,MGI:3608413,IMPC_DXA_010_001,Bone Area,Body Composition (DEXA lean/fat),5,Images,0.725253617
+Rhbdl2,MGI:3608413,IMPC_EYE_003_001,Eye Hemorrhage or Blood Presence,Eye Morphology,5,Images,1.0
+Rhbdl2,MGI:3608413,IMPC_EYE_002_001,Bulging eye,Eye Morphology,5,Images,1.0
+Rhbdl2,MGI:3608413,IMPC_EYE_082_001,Iris transilumination,Eye Morphology,5,Images,1.0
+Rhbdl2,MGI:3608413,IMPC_EYE_011_001,Pupil Position,Eye Morphology,5,Images,1.0
+Rhbdl2,MGI:3608413,IMPC_EYE_004_001,Eyelid morphology,Eye Morphology,5,Images,1.0
+Rhbdl2,MGI:3608413,IMPC_EYE_019_001,Synechia,Eye Morphology,5,Images,1.0
+Rhbdl2,MGI:3608413,IMPC_EYE_023_001,Optic Disc,Eye Morphology,5,Images,1.0
+Rhbdl2,MGI:3608413,IMPC_EYE_025_001,Retinal Blood Vessels Structure,Eye Morphology,5,Images,1.0
+Rhbdl2,MGI:3608413,IMPC_EYE_083_001,Vitreous,Eye Morphology,5,Images,1.0
+Rhbdl2,MGI:3608413,IMPC_EYE_015_001,Iris Pigmentation,Eye Morphology,5,Images,1.0
+Rhbdl2,MGI:3608413,IMPC_EYE_080_001,Corneal Sclerization,Eye Morphology,5,Images,1.0
+Rhbdl2,MGI:3608413,IMPC_HWT_008_001,Heart weight,Heart Weight,6,Weight,0.03838243
+Scx,MGI:102934,,Homozygous females viability,Viability Primary Screen,,,0.0
+Scx,MGI:102934,,ST,Electrocardiogram (ECG),,,0.001566616
+Scx,MGI:102934,,RR,Electrocardiogram (ECG),,,0.562688373
+Scx,MGI:102934,,Outcome,Viability E14.5-E15.5 Secondary Screen,,,1.0
+Scx,MGI:102934,IMPC_CSD_069_001,Upper teeth appearance,Combined SHIRPA and Dysmorphology,1,Behaviour,
+Scx,MGI:102934,IMPC_OFD_014_001,Center distance travelled,Open Field,1,Behaviour,0.000464031133658
+Scx,MGI:102934,IMPC_OFD_022_001,Percentage center time,Open Field,1,Behaviour,0.041969753
+Scx,MGI:102934,IMPC_OFD_016_001,Center permanence time,Open Field,1,Behaviour,0.050330257
+Scx,MGI:102934,IMPC_ACS_033_001,% Pre-pulse inhibition - PPI1,Acoustic Startle and Pre-pulse Inhibition (PPI),1,Behaviour,0.061974529
+Scx,MGI:102934,IMPC_OFD_010_001,Periphery distance travelled,Open Field,1,Behaviour,0.190166453
+Scx,MGI:102934,IMPC_ACS_034_001,% Pre-pulse inhibition - PPI2,Acoustic Startle and Pre-pulse Inhibition (PPI),1,Behaviour,0.253538613
+Scx,MGI:102934,IMPC_ACS_006_001,Response amplitude - S,Acoustic Startle and Pre-pulse Inhibition (PPI),1,Behaviour,0.73269999
+Scx,MGI:102934,IMPC_GRS_008_001,Forelimb grip strength measurement mean,Grip Strength,1,Behaviour,0.805319633
+Scx,MGI:102934,IMPC_CSD_010_001,Coat - color pattern - abdomen,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Scx,MGI:102934,IMPC_CSD_024_001,Vibrissae - appearance,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Scx,MGI:102934,IMPC_CSD_008_001,Coat - color pattern - back,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Scx,MGI:102934,IMPC_CSD_040_002,Forepaw - size,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Scx,MGI:102934,IMPC_CSD_070_001,Lower teeth appearance,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Scx,MGI:102934,IMPC_CSD_036_001,Startle response,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Scx,MGI:102934,IMPC_CSD_042_002,Forepaw - shape,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Scx,MGI:102934,IMPC_CSD_030_001,Tremor,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Scx,MGI:102934,IMPC_CSD_052_002,Forelimb nail - length,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Scx,MGI:102934,IMPC_CSD_023_001,Vibrissae - presence,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Scx,MGI:102934,IMPC_CSD_038_001,Trunk curl,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Scx,MGI:102934,IMPC_CSD_044_002,Forelimb digit - number,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Scx,MGI:102934,IMPC_CSD_013_001,Coat - hair distribution - abdomen,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Scx,MGI:102934,IMPC_CSD_006_001,Coat - color - head,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Scx,MGI:102934,IMPC_CSD_068_001,Teeth presence,Combined SHIRPA and Dysmorphology,1,Behaviour,1.0
+Scx,MGI:102934,IMPC_ABR_012_001,"30kHz-evoked ABR Threshold",Auditory Brain Stem Response,2,Brain,0.026737968
+Scx,MGI:102934,IMPC_ABR_006_001,"12kHz-evoked ABR Threshold",Auditory Brain Stem Response,2,Brain,0.027027027
+Scx,MGI:102934,IMPC_ABR_008_001,"18kHz-evoked ABR Threshold",Auditory Brain Stem Response,2,Brain,0.032085561
+Scx,MGI:102934,IMPC_ABR_004_001,"6kHz-evoked ABR Threshold",Auditory Brain Stem Response,2,Brain,0.032432432
+Scx,MGI:102934,IMPC_ABR_002_001,Click-evoked ABR threshold,Auditory Brain Stem Response,2,Brain,0.053475936
+Scx,MGI:102934,IMPC_CBC_012_001,Aspartate aminotransferase,Clinical Chemistry,3,Clinical_chemistry_and_metabolism,
+Scx,MGI:102934,IMPC_CBC_007_001,Albumin,Clinical Chemistry,3,Clinical_chemistry_and_metabolism,0.0001676587113565
+Scx,MGI:102934,IMPC_CBC_009_001,Calcium,Clinical Chemistry,3,Clinical_chemistry_and_metabolism,0.006883696
+Scx,MGI:102934,IMPC_CBC_005_001,Creatinine,Clinical Chemistry,3,Clinical_chemistry_and_metabolism,0.019489795
+Scx,MGI:102934,IMPC_CBC_015_001,Total cholesterol,Clinical Chemistry,3,Clinical_chemistry_and_metabolism,0.03414664
+Scx,MGI:102934,IMPC_CBC_008_001,Total bilirubin,Clinical Chemistry,3,Clinical_chemistry_and_metabolism,0.099720055
+Scx,MGI:102934,IMPC_CBC_014_001,Alkaline phosphatase,Clinical Chemistry,3,Clinical_chemistry_and_metabolism,0.201092286
+Scx,MGI:102934,IMPC_CBC_018_001,Glucose,Clinical Chemistry,3,Clinical_chemistry_and_metabolism,0.398269627
+Scx,MGI:102934,IMPC_IPG_011_001,Initial response to glucose challenge,Intraperitoneal glucose tolerance test (IPGTT),3,Clinical_chemistry_and_metabolism,0.488105727
+Scx,MGI:102934,IMPC_IPG_010_001,Fasted blood glucose concentration,Intraperitoneal glucose tolerance test (IPGTT),3,Clinical_chemistry_and_metabolism,0.628624476
+Scx,MGI:102934,IMPC_CAL_017_001,Respiratory Exchange Ratio,Indirect Calorimetry,3,Clinical_chemistry_and_metabolism,0.659659878
+Scx,MGI:102934,IMPC_INS_001_001,Insulin,Insulin Blood Level,3,Clinical_chemistry_and_metabolism,0.856207313
+Scx,MGI:102934,IMPC_HEM_038_001,Basophil differential count,Hematology,4,Haematology_and_immunophenotyping,0.076462458
+Scx,MGI:102934,IMPC_HEM_037_001,Basophil cell count,Hematology,4,Haematology_and_immunophenotyping,0.082306879
+Scx,MGI:102934,IMPC_HEM_005_001,Mean cell volume,Hematology,4,Haematology_and_immunophenotyping,0.229201255
+Scx,MGI:102934,IMPC_HEM_008_001,Platelet count,Hematology,4,Haematology_and_immunophenotyping,0.40752236
+Scx,MGI:102934,IMPC_HEM_006_001,Mean corpuscular hemoglobin,Hematology,4,Haematology_and_immunophenotyping,0.434321611
+Scx,MGI:102934,IMPC_HEM_035_001,Eosinophil differential count,Hematology,4,Haematology_and_immunophenotyping,0.555594692
+Scx,MGI:102934,IMPC_HEM_002_001,Red blood cell count,Hematology,4,Haematology_and_immunophenotyping,0.7049278
+Scx,MGI:102934,IMPC_HEM_003_001,Hemoglobin,Hematology,4,Haematology_and_immunophenotyping,0.725712724
+Scx,MGI:102934,IMPC_HEM_001_001,White blood cell count,Hematology,4,Haematology_and_immunophenotyping,0.727291156
+Scx,MGI:102934,IMPC_HEM_031_001,Lymphocyte differential count,Hematology,4,Haematology_and_immunophenotyping,0.831447354
+Scx,MGI:102934,IMPC_HEM_029_001,Neutrophil differential count,Hematology,4,Haematology_and_immunophenotyping,0.873350636
+Scx,MGI:102934,IMPC_GEO_066_001,Microcephaly,Gross Morphology Embryo E14.5-E15.5,5,Images,0.0
+Scx,MGI:102934,IMPC_GEO_067_001,Syndactyly,Gross Morphology Embryo E14.5-E15.5,5,Images,0.0
+Scx,MGI:102934,IMPC_EYE_019_001,Synechia,Eye Morphology,5,Images,0.010334147
+Scx,MGI:102934,IMPC_DXA_005_001,Bone Mineral Content (excluding skull),Body Composition (DEXA lean/fat),5,Images,0.327615274
+Scx,MGI:102934,IMPC_DXA_010_001,Bone Area,Body Composition (DEXA lean/fat),5,Images,0.547348539
+Scx,MGI:102934,IMPC_GEO_019_001,Embryo Size,Gross Morphology Embryo E14.5-E15.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEM_021_001,Ear Morphology,Gross Morphology Embryo E12.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEM_068_001,Forebrain morphology,Gross Morphology Embryo E12.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEO_034_002,Polydactyly,Gross Morphology Embryo E14.5-E15.5,5,Images,1.0
+Scx,MGI:102934,IMPC_EYE_015_001,Iris Pigmentation,Eye Morphology,5,Images,1.0
+Scx,MGI:102934,IMPC_GEO_018_002,Cleft Palate,Gross Morphology Embryo E14.5-E15.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEO_017_002,Facial Cleft,Gross Morphology Embryo E14.5-E15.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEM_026_002,Blebs,Gross Morphology Embryo E12.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEO_033_001,Tail Morphology,Gross Morphology Embryo E14.5-E15.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEM_075_001,Delayed embryonic development,Gross Morphology Embryo E12.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEO_071_001,Facial hypoplasia,Gross Morphology Embryo E14.5-E15.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEM_033_002,Pale Liver,Gross Morphology Embryo E12.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GPM_005_001,Umbilical cord morphology,Gross Morphology Placenta E12.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEO_009_002,Hemorrhage,Gross Morphology Embryo E14.5-E15.5,5,Images,1.0
+Scx,MGI:102934,IMPC_XRY_003_001,Maxilla/Pre-maxilla,X-ray,5,Images,1.0
+Scx,MGI:102934,IMPC_XRY_012_001,Pelvis,X-ray,5,Images,1.0
+Scx,MGI:102934,IMPC_GEM_047_001,Head shape,Gross Morphology Embryo E12.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEO_047_002,Microphthalmia,Gross Morphology Embryo E14.5-E15.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GPM_002_001,Placenta Morphology,Gross Morphology Placenta E12.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEM_071_001,Microcephaly,Gross Morphology Embryo E12.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEO_028_001,Vibrissa Morphology,Gross Morphology Embryo E14.5-E15.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEO_029_001,Skin Appearance,Gross Morphology Embryo E14.5-E15.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEO_061_001,Severely Dysmorphic,Gross Morphology Embryo E14.5-E15.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEO_041_002,Exencephaly,Gross Morphology Embryo E14.5-E15.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEO_037_001,Liver Size,Gross Morphology Embryo E14.5-E15.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEM_077_001,Hemorrhage,Gross Morphology Embryo E12.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEM_017_001,Visceral yolk sac morphology,Gross Morphology Embryo E12.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEM_072_001,Rostal-caudal patterning,Gross Morphology Embryo E12.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEO_062_001,Abdominal wall,Gross Morphology Embryo E14.5-E15.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEO_022_001,Ear Morphology,Gross Morphology Embryo E14.5-E15.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEO_043_002,spina bifida,Gross Morphology Embryo E14.5-E15.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEM_073_001,Vascular morphology,Gross Morphology Embryo E12.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEM_024_001,Skin Appearance,Gross Morphology Embryo E12.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEM_067_001,Left-right axis patterning,Gross Morphology Embryo E12.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEM_063_001,Facial cleft,Gross Morphology Embryo E12.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEO_064_001,Edema,Gross Morphology Embryo E14.5-E15.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEM_028_001,Limb Plate Morphology,Gross Morphology Embryo E12.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEO_063_001,Craniofacial morphology,Gross Morphology Embryo E14.5-E15.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GPM_004_001,Placenta Size,Gross Morphology Placenta E12.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEM_025_002,Pallor,Gross Morphology Embryo E12.5,5,Images,1.0
+Scx,MGI:102934,IMPC_EYE_011_001,Pupil Position,Eye Morphology,5,Images,1.0
+Scx,MGI:102934,IMPC_GEM_069_001,Hindbrain morphology,Gross Morphology Embryo E12.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEO_069_001,Delayed embryonic development,Gross Morphology Embryo E14.5-E15.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEM_070_001,Midbrain morphology,Gross Morphology Embryo E12.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEM_076_001,Edema,Gross Morphology Embryo E12.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEM_041_001,Eye Morphology,Gross Morphology Embryo E12.5,5,Images,1.0
+Scx,MGI:102934,IMPC_EYE_083_001,Vitreous,Eye Morphology,5,Images,1.0
+Scx,MGI:102934,IMPC_EYE_003_001,Eye Hemorrhage or Blood Presence,Eye Morphology,5,Images,1.0
+Scx,MGI:102934,IMPC_GEM_066_001,Heart morphology,Gross Morphology Embryo E12.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEM_043_002,Microphthalmia,Gross Morphology Embryo E12.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEM_065_001,Heart looping,Gross Morphology Embryo E12.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEM_029_001,Tail Morphology,Gross Morphology Embryo E12.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEM_036_001,Neural Tube Closure,Gross Morphology Embryo E12.5,5,Images,1.0
+Scx,MGI:102934,IMPC_EYE_025_001,Retinal Blood Vessels Structure,Eye Morphology,5,Images,1.0
+Scx,MGI:102934,IMPC_GEM_064_001,Facial hypoplasia,Gross Morphology Embryo E12.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEO_072_001,Pallor,Gross Morphology Embryo E14.5-E15.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEM_019_001,Embryo Size,Gross Morphology Embryo E12.5,5,Images,1.0
+Scx,MGI:102934,IMPC_XRY_031_001,Digit integrity,X-ray,5,Images,1.0
+Scx,MGI:102934,IMPC_GEO_038_002,Pale Liver,Gross Morphology Embryo E14.5-E15.5,5,Images,1.0
+Scx,MGI:102934,IMPC_GEO_011_001,Blood Vessel Morphology,Gross Morphology Embryo E14.5-E15.5,5,Images,1.0
+Scx,MGI:102934,UCD_OWT_029_001,Body length,Organ Weight,6,Weight,0.037367441
+Scx,MGI:102934,UCD_OWT_020_001,Right testis weight,Organ Weight,6,Weight,0.326988425
+Scx,MGI:102934,UCD_OWT_003_001,Spleen weight,Organ Weight,6,Weight,0.362454231
+Scx,MGI:102934,UCD_OWT_002_001,Heart weight,Organ Weight,6,Weight,0.392067452
+Scx,MGI:102934,UCD_OWT_005_001,Right kidney,Organ Weight,6,Weight,0.513194863
+Scx,MGI:102934,UCD_OWT_011_001,Left lung weight,Organ Weight,6,Weight,0.531402546
+Scx,MGI:102934,UCD_OWT_010_001,Brain weight,Organ Weight,6,Weight,0.853004742
