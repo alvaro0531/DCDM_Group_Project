@@ -5,10 +5,10 @@
 
 USE Data_base_merged;
 
--- 1. Check all rows in parameter_group
+-- Check all rows in parameter_group - ensure our 6 groups are there
 SELECT * FROM parameter_group;
 
--- 2. Query for the 4 active genes explicitly returning group_name
+-- Query for the 4 active genes explicitly returning group_name
 SELECT DISTINCT
     qg.gene_symbol,
     qg.gene_accession_id,
