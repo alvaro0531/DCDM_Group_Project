@@ -1,0 +1,6 @@
+"gene_accession_id","gene_symbol","gene_status","total_tests","min_p_value","min_p_significance"
+MGI:109161,Grk5,Active (4-gene set),105,0.0009359851914386,Significant
+MGI:1922567,Parpbp,Active (4-gene set),84,0.020108291,Significant
+MGI:3608413,Rhbdl2,Active (4-gene set),97,0.000000002485991,Significant
+MGI:102934,Scx,Active (4-gene set),152,0.0,Significant
+MGI:104697,Muc5ac,Excluded,1,0.177766437,Not significant

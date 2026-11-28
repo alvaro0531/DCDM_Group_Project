@@ -1,0 +1,201 @@
+"gene_symbol","gene_accession_id","analysis_id","allele_symbol","strain_name","mouse_life_stage","procedure_code","procedure_name","parameter_id","parameter_name","p_value","p_value_status"
+Grk5,MGI:109161,an5807305174,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,ABR,Auditory Brain Stem Response,IMPC_ABR_004_001,"6kHz-evoked ABR Threshold",,Missing
+Grk5,MGI:109161,an8847288009,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,VIA,Viability Primary Screen,IMPC_VIA_065_001,Hemizygous males viability,,Missing
+Grk5,MGI:109161,an3923316012,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,GRS,Grip Strength,IMPC_GRS_011_001,Forelimb and hindlimb grip strength normalised against body weight,0.0009359851914386,Significant
+Grk5,MGI:109161,an6771207563,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CHL,Challenge Whole Body Plethysmography,TCP_CHL_062_001,PBS Peak Expiratory Flow,0.002144602,Significant
+Grk5,MGI:109161,an1139031338,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,GRS,Grip Strength,IMPC_GRS_009_001,Forelimb and hindlimb grip strength measurement mean,0.002526333,Significant
+Grk5,MGI:109161,an1462942015,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,HEM,Hematology,IMPC_HEM_005_001,Mean cell volume,0.00519677,Significant
+Grk5,MGI:109161,an5050534165,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,ACS,Acoustic Startle and Pre-pulse Inhibition (PPI),IMPC_ACS_035_001,% Pre-pulse inhibition - PPI3,0.007631381,Significant
+Grk5,MGI:109161,an9843222368,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CHL,Challenge Whole Body Plethysmography,TCP_CHL_057_001,PBS Tidal volume,0.009402399,Significant
+Grk5,MGI:109161,an2221450494,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,ABR,Auditory Brain Stem Response,IMPC_ABR_002_001,Click-evoked ABR threshold,0.009811267,Significant
+Grk5,MGI:109161,an4397161102,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,OWT,Organ Weight,UCD_OWT_029_001,Body length,0.00988275,Significant
+Grk5,MGI:109161,an3194519596,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_026_001,Head morphology,0.011852776,Significant
+Grk5,MGI:109161,an3000575228,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CHL,Challenge Whole Body Plethysmography,TCP_CHL_058_001,"12.5 Mch Tidal volume",0.021685124,Significant
+Grk5,MGI:109161,an1732940217,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,IPG,Intraperitoneal glucose tolerance test (IPGTT),IMPC_IPG_012_001,Area under glucose response curve,0.025433316,Significant
+Grk5,MGI:109161,an6792191331,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,ABR,Auditory Brain Stem Response,IMPC_ABR_006_001,"12kHz-evoked ABR Threshold",0.027027027,Significant
+Grk5,MGI:109161,an9298597668,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,ACS,Acoustic Startle and Pre-pulse Inhibition (PPI),IMPC_ACS_034_001,% Pre-pulse inhibition - PPI2,0.029058908,Significant
+Grk5,MGI:109161,an2266727589,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,ABR,Auditory Brain Stem Response,IMPC_ABR_008_001,"18kHz-evoked ABR Threshold",0.032085561,Significant
+Grk5,MGI:109161,an4350105848,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CHL,Challenge Whole Body Plethysmography,TCP_CHL_059_001,"25 Mch Tidal volume",0.032596894,Significant
+Grk5,MGI:109161,an2722392151,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,ABR,Auditory Brain Stem Response,IMPC_ABR_010_001,"24kHz-evoked ABR Threshold",0.053475936,Not significant
+Grk5,MGI:109161,an2689018046,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,ACS,Acoustic Startle and Pre-pulse Inhibition (PPI),IMPC_ACS_037_001,% Pre-pulse inhibition - Global,0.062114297,Not significant
+Grk5,MGI:109161,an3281292170,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,ECG,Electrocardiogram (ECG),IMPC_ECG_008_001,ST,0.072696646,Not significant
+Grk5,MGI:109161,an5459732694,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,ECG,Electrocardiogram (ECG),IMPC_ECG_006_001,PR,0.078056706,Not significant
+Grk5,MGI:109161,an9607066897,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CHL,Challenge Whole Body Plethysmography,TCP_CHL_072_001,PBS Inspiratory time,0.078077325,Not significant
+Grk5,MGI:109161,an4026769936,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,OWT,Organ Weight,UCD_OWT_020_001,Right testis weight,0.078880017,Not significant
+Grk5,MGI:109161,an2832622277,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,HEM,Hematology,IMPC_HEM_019_001,Mean platelet volume,0.080261086,Not significant
+Grk5,MGI:109161,an1395858909,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,HEM,Hematology,IMPC_HEM_002_001,Red blood cell count,0.086649456,Not significant
+Grk5,MGI:109161,an1187298847,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,OWT,Organ Weight,UCD_OWT_019_001,Left testis weight,0.089435269,Not significant
+Grk5,MGI:109161,an4548304451,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CHL,Challenge Whole Body Plethysmography,TCP_CHL_061_001,baseline Peak Expiratory Flow,0.102706756,Not significant
+Grk5,MGI:109161,an6018630788,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,OFD,Open Field,IMPC_OFD_017_001,Center average speed,0.117492906,Not significant
+Grk5,MGI:109161,an9732564027,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,HEM,Hematology,IMPC_HEM_036_001,Eosinophil cell count,0.125608804,Not significant
+Grk5,MGI:109161,an3358295344,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,ECG,Electrocardiogram (ECG),IMPC_ECG_002_001,HR,0.201809532,Not significant
+Grk5,MGI:109161,an2527700899,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CHL,Challenge Whole Body Plethysmography,TCP_CHL_080_001,"50 Mch Expiratory time",0.223611479,Not significant
+Grk5,MGI:109161,an3733603226,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CHL,Challenge Whole Body Plethysmography,TCP_CHL_056_001,baseline Tidal volume,0.250555733,Not significant
+Grk5,MGI:109161,an9797900427,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,HEM,Hematology,IMPC_HEM_033_001,Monocyte differential count,0.269461292,Not significant
+Grk5,MGI:109161,an2732385142,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CBC,Clinical Chemistry,IMPC_CBC_017_001,Triglycerides,0.28325166,Not significant
+Grk5,MGI:109161,an6553285655,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CHL,Challenge Whole Body Plethysmography,TCP_CHL_075_001,"50 Mch Inspiratory time",0.289939969,Not significant
+Grk5,MGI:109161,an2768667956,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,OWT,Organ Weight,UCD_OWT_005_001,Right kidney,0.317058975,Not significant
+Grk5,MGI:109161,an3118244936,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CBC,Clinical Chemistry,IMPC_CBC_009_001,Calcium,0.318574155,Not significant
+Grk5,MGI:109161,an6111091158,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,DXA,Body Composition (DEXA lean/fat),IMPC_DXA_004_001,Bone Mineral Density (excluding skull),0.324724313,Not significant
+Grk5,MGI:109161,an6784673945,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,OWT,Organ Weight,UCD_OWT_010_001,Brain weight,0.351763314,Not significant
+Grk5,MGI:109161,an6366527975,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CBC,Clinical Chemistry,IMPC_CBC_018_001,Glucose,0.362731198,Not significant
+Grk5,MGI:109161,an7635054084,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CBC,Clinical Chemistry,IMPC_CBC_008_001,Total bilirubin,0.398823598,Not significant
+Grk5,MGI:109161,an3476751201,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,DXA,Body Composition (DEXA lean/fat),IMPC_DXA_009_001,Fat/Body weight,0.424671891,Not significant
+Grk5,MGI:109161,an6706861158,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CHL,Challenge Whole Body Plethysmography,TCP_CHL_065_001,"50 Mch Peak Expiratory Flow",0.426297405,Not significant
+Grk5,MGI:109161,an7741338050,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,ACS,Acoustic Startle and Pre-pulse Inhibition (PPI),IMPC_ACS_033_001,% Pre-pulse inhibition - PPI1,0.4880205,Not significant
+Grk5,MGI:109161,an9800344046,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,DXA,Body Composition (DEXA lean/fat),IMPC_DXA_003_001,Lean mass,0.50381089,Not significant
+Grk5,MGI:109161,an6769175779,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,OWT,Organ Weight,UCD_OWT_004_001,Left kidney,0.505500623,Not significant
+Grk5,MGI:109161,an6082500320,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CHL,Challenge Whole Body Plethysmography,TCP_CHL_081_001,baseline Enhanced pause,0.5229706,Not significant
+Grk5,MGI:109161,an7067418789,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CHL,Challenge Whole Body Plethysmography,TCP_CHL_043_001,Body weight,0.551100619,Not significant
+Grk5,MGI:109161,an1172851684,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CHL,Challenge Whole Body Plethysmography,TCP_CHL_077_001,PBS Expiratory time,0.577622188,Not significant
+Grk5,MGI:109161,an5498364184,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CHL,Challenge Whole Body Plethysmography,TCP_CHL_083_001,"12.5 Mch Enhanced pause",0.582704431,Not significant
+Grk5,MGI:109161,an1014271482,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,HEM,Hematology,IMPC_HEM_031_001,Lymphocyte differential count,0.633942166,Not significant
+Grk5,MGI:109161,an6455677709,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,OWT,Organ Weight,UCD_OWT_012_001,Right lung weight,0.64668185,Not significant
+Grk5,MGI:109161,an3765979411,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,DXA,Body Composition (DEXA lean/fat),IMPC_DXA_005_001,Bone Mineral Content (excluding skull),0.659212651,Not significant
+Grk5,MGI:109161,an5554897991,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CHL,Challenge Whole Body Plethysmography,TCP_CHL_078_001,"12.5 Mch Expiratory time",0.67609785,Not significant
+Grk5,MGI:109161,an7661335864,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CBC,Clinical Chemistry,IMPC_CBC_007_001,Albumin,0.687746677,Not significant
+Grk5,MGI:109161,an7571181708,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,OFD,Open Field,IMPC_OFD_009_001,Whole arena average speed,0.694304097,Not significant
+Grk5,MGI:109161,an3673273459,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,HEM,Hematology,IMPC_HEM_035_001,Eosinophil differential count,0.698762607,Not significant
+Grk5,MGI:109161,an2521712558,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,DXA,Body Composition (DEXA lean/fat),IMPC_DXA_007_001,BMC/Body weight,0.708286339,Not significant
+Grk5,MGI:109161,an1471647707,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,OFD,Open Field,IMPC_OFD_014_001,Center distance travelled,0.715143644,Not significant
+Grk5,MGI:109161,an8827912608,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,OFD,Open Field,IMPC_OFD_010_001,Periphery distance travelled,0.74880767,Not significant
+Grk5,MGI:109161,an2247217688,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,INS,Insulin Blood Level,IMPC_INS_001_001,Insulin,0.769360928,Not significant
+Grk5,MGI:109161,an9912063023,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,HEM,Hematology,IMPC_HEM_034_001,Monocyte cell count,0.776253946,Not significant
+Grk5,MGI:109161,an5216997072,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CHL,Challenge Whole Body Plethysmography,TCP_CHL_082_001,PBS Enhanced pause,0.788117048,Not significant
+Grk5,MGI:109161,an2649104948,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,OFD,Open Field,IMPC_OFD_013_001,Periphery average speed,0.826190855,Not significant
+Grk5,MGI:109161,an6658816839,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,HEM,Hematology,IMPC_HEM_030_001,Neutrophil cell count,0.850375078,Not significant
+Grk5,MGI:109161,an9820030472,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,HWT,Heart Weight,IMPC_HWT_008_001,Heart weight,0.859553274,Not significant
+Grk5,MGI:109161,an2899571724,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_032_001,Locomotor activity,0.876355024,Not significant
+Grk5,MGI:109161,an6316237018,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,HEM,Hematology,IMPC_HEM_037_001,Basophil cell count,0.879172345,Not significant
+Grk5,MGI:109161,an5166923135,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CBC,Clinical Chemistry,IMPC_CBC_004_001,Urea (Blood Urea Nitrogen - BUN),0.884055936,Not significant
+Grk5,MGI:109161,an6853374244,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CHL,Challenge Whole Body Plethysmography,TCP_CHL_079_001,"25 Mch Expiratory time",0.886101511,Not significant
+Grk5,MGI:109161,an8682761778,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,OWT,Organ Weight,UCD_OWT_002_001,Heart weight,0.9260638,Not significant
+Grk5,MGI:109161,an4220490040,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,DXA,Body Composition (DEXA lean/fat),IMPC_DXA_008_001,Lean/Body weight,0.96144206,Not significant
+Grk5,MGI:109161,an1852052844,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,DXA,Body Composition (DEXA lean/fat),IMPC_DXA_010_001,Bone Area,0.972950969,Not significant
+Grk5,MGI:109161,an8249680642,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_024_001,Vibrissae - appearance,1.0,Not significant
+Grk5,MGI:109161,an8361082899,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_009_001,Coat - color pattern - head,1.0,Not significant
+Grk5,MGI:109161,an9807319857,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_070_001,Lower teeth appearance,1.0,Not significant
+Grk5,MGI:109161,an7503671291,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_028_001,Snout size,1.0,Not significant
+Grk5,MGI:109161,an1994669217,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_002_001,Tail - length,1.0,Not significant
+Grk5,MGI:109161,an9627042381,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_048_002,Forelimb digit - shape,1.0,Not significant
+Grk5,MGI:109161,an4451216974,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_050_002,Forelimb nail - number,1.0,Not significant
+Grk5,MGI:109161,an8841289998,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_051_002,Hindlimb nail - number,1.0,Not significant
+Grk5,MGI:109161,an4208025442,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_012_001,Coat - hair distribution - head,1.0,Not significant
+Grk5,MGI:109161,an4364012807,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_004_001,Tail - morphology,1.0,Not significant
+Grk5,MGI:109161,an4193731669,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_068_001,Teeth presence,1.0,Not significant
+Grk5,MGI:109161,an7106292858,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_038_001,Trunk curl,1.0,Not significant
+Grk5,MGI:109161,an8329731932,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_039_001,Limb grasp,1.0,Not significant
+Grk5,MGI:109161,an8588129261,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,EYE,Eye Morphology,IMPC_EYE_010_001,Iris/Pupil,1.0,Not significant
+Grk5,MGI:109161,an8420361655,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,EYE,Eye Morphology,IMPC_EYE_003_001,Eye Hemorrhage or Blood Presence,1.0,Not significant
+Grk5,MGI:109161,an7872220392,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,EYE,Eye Morphology,IMPC_EYE_015_001,Iris Pigmentation,1.0,Not significant
+Grk5,MGI:109161,an5215499314,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,EYE,Eye Morphology,IMPC_EYE_009_001,Corneal vascularization,1.0,Not significant
+Grk5,MGI:109161,an3907249042,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,EYE,Eye Morphology,IMPC_EYE_019_001,Synechia,1.0,Not significant
+Grk5,MGI:109161,an4844909196,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,EYE,Eye Morphology,IMPC_EYE_017_001,Lens Opacity,1.0,Not significant
+Grk5,MGI:109161,an6107301435,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,EYE,Eye Morphology,IMPC_EYE_027_001,Persistence of hyaloid vascular system,1.0,Not significant
+Grk5,MGI:109161,an7164371362,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,EYE,Eye Morphology,IMPC_EYE_092_002,Retina (combined),1.0,Not significant
+Grk5,MGI:109161,an4626741810,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,EYE,Eye Morphology,IMPC_EYE_012_001,Pupil Shape,1.0,Not significant
+Grk5,MGI:109161,an5820906612,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,EYE,Eye Morphology,IMPC_EYE_011_001,Pupil Position,1.0,Not significant
+Grk5,MGI:109161,an8518424447,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,FER,Fertility of Homozygous Knock-out Mice,IMPC_FER_019_001,Gross Findings Female,1.0,Not significant
+Grk5,MGI:109161,an2319617111,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,FER,Fertility of Homozygous Knock-out Mice,IMPC_FER_001_001,Gross Findings Male,1.0,Not significant
+Grk5,MGI:109161,an7742681526,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,VIA,Viability Primary Screen,IMPC_VIA_066_001,Heterozygous animals viability,1.0,Not significant
+Grk5,MGI:109161,an2139832489,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,VIA,Viability Primary Screen,IMPC_VIA_064_001,Homozygous females viability,1.0,Not significant
+Grk5,MGI:109161,an6538630924,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,VIA,Viability Primary Screen,IMPC_VIA_067_001,Homozygous animals viability,1.0,Not significant
+Grk5,MGI:109161,an4104873933,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,XRY,X-ray,IMPC_XRY_012_001,Pelvis,1.0,Not significant
+Grk5,MGI:109161,an8680994611,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,XRY,X-ray,IMPC_XRY_030_001,Brachydactyly,1.0,Not significant
+Grk5,MGI:109161,an7515176005,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,XRY,X-ray,IMPC_XRY_003_001,Maxilla/Pre-maxilla,1.0,Not significant
+Grk5,MGI:109161,an1268188261,Grk5<tm1b(KOMP)Mbp>,C57BL/6NCrl,Early adult,XRY,X-ray,IMPC_XRY_027_001,Joints,1.0,Not significant
+Parpbp,MGI:1922567,an6274746702,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_032_001,Locomotor activity,0.020108291,Significant
+Parpbp,MGI:1922567,an6595346425,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,IPG,Intraperitoneal glucose tolerance test (IPGTT),IMPC_IPG_010_001,Fasted blood glucose concentration,0.024194116,Significant
+Parpbp,MGI:1922567,an8160694430,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,ABR,Auditory Brain Stem Response,IMPC_ABR_004_001,"6kHz-evoked ABR Threshold",0.026687598,Significant
+Parpbp,MGI:1922567,an8756400228,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,CBC,Clinical Chemistry,IMPC_CBC_008_001,Total bilirubin,0.032508844,Significant
+Parpbp,MGI:1922567,an8659233591,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,ABR,Auditory Brain Stem Response,IMPC_ABR_012_001,"30kHz-evoked ABR Threshold",0.039123631,Significant
+Parpbp,MGI:1922567,an6307881150,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,ABR,Auditory Brain Stem Response,IMPC_ABR_010_001,"24kHz-evoked ABR Threshold",0.0453125,Significant
+Parpbp,MGI:1922567,an5052466667,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,GRS,Grip Strength,IMPC_GRS_008_001,Forelimb grip strength measurement mean,0.045412088,Significant
+Parpbp,MGI:1922567,an8695243701,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,CBC,Clinical Chemistry,IMPC_CBC_058_001,Cholesterol ratio,0.11223269,Not significant
+Parpbp,MGI:1922567,an5709963893,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,LDT,Light-Dark Test,JAX_LDT_005_001,Time mobile dark side,0.122679105,Not significant
+Parpbp,MGI:1922567,an5894588780,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,HBD,,JAX_HBD_001_001,Total holepokes,0.141193003,Not significant
+Parpbp,MGI:1922567,an6693822569,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,ECG,Electrocardiogram (ECG),IMPC_ECG_008_001,ST,0.152441582,Not significant
+Parpbp,MGI:1922567,an8703979953,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,CBC,Clinical Chemistry,IMPC_CBC_005_001,Creatinine,0.155492299,Not significant
+Parpbp,MGI:1922567,an1143932464,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,CBC,Clinical Chemistry,IMPC_CBC_016_001,HDL-cholesterol,0.175222858,Not significant
+Parpbp,MGI:1922567,an4376683577,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,CBC,Clinical Chemistry,IMPC_CBC_017_001,Triglycerides,0.185713642,Not significant
+Parpbp,MGI:1922567,an9748276318,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,CBC,Clinical Chemistry,IMPC_CBC_015_001,Total cholesterol,0.218384159,Not significant
+Parpbp,MGI:1922567,an5144700844,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,LDT,Light-Dark Test,JAX_LDT_009_001,Percent time in light,0.234011811,Not significant
+Parpbp,MGI:1922567,an9628856416,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,CBC,Clinical Chemistry,IMPC_CBC_012_001,Aspartate aminotransferase,0.251841375,Not significant
+Parpbp,MGI:1922567,an7851611390,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,CBC,Clinical Chemistry,IMPC_CBC_004_001,Urea (Blood Urea Nitrogen - BUN),0.262659652,Not significant
+Parpbp,MGI:1922567,an6520847826,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,CBC,Clinical Chemistry,IMPC_CBC_014_001,Alkaline phosphatase,0.273623998,Not significant
+Parpbp,MGI:1922567,an1834699505,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,HEM,Hematology,IMPC_HEM_008_001,Platelet count,0.276394579,Not significant
+Parpbp,MGI:1922567,an8855339608,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,HEM,Hematology,IMPC_HEM_006_001,Mean corpuscular hemoglobin,0.318380352,Not significant
+Parpbp,MGI:1922567,an3566097516,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,IPG,Intraperitoneal glucose tolerance test (IPGTT),IMPC_IPG_012_001,Area under glucose response curve,0.372194663,Not significant
+Parpbp,MGI:1922567,an3892024028,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,CBC,Clinical Chemistry,IMPC_CBC_013_001,Alanine aminotransferase,0.373781007,Not significant
+Parpbp,MGI:1922567,an5366250132,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_039_001,Limb grasp,0.388001454,Not significant
+Parpbp,MGI:1922567,an6694479120,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,DXA,Body Composition (DEXA lean/fat),IMPC_DXA_004_001,Bone Mineral Density (excluding skull),0.448712225,Not significant
+Parpbp,MGI:1922567,an4133678869,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,CBC,Clinical Chemistry,IMPC_CBC_006_001,Total protein,0.46306286,Not significant
+Parpbp,MGI:1922567,an4914895876,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,ECG,Electrocardiogram (ECG),IMPC_ECG_010_001,HRV,0.498335308,Not significant
+Parpbp,MGI:1922567,an5249926556,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,LDT,Light-Dark Test,JAX_LDT_001_001,Side changes,0.537393431,Not significant
+Parpbp,MGI:1922567,an9009227179,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,DXA,Body Composition (DEXA lean/fat),IMPC_DXA_005_001,Bone Mineral Content (excluding skull),0.559647503,Not significant
+Parpbp,MGI:1922567,an7629308582,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,DXA,Body Composition (DEXA lean/fat),IMPC_DXA_010_001,Bone Area,0.582900374,Not significant
+Parpbp,MGI:1922567,an9798481993,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,EYE,Eye Morphology,IMPC_EYE_092_001,Retina (combined),0.613687961,Not significant
+Parpbp,MGI:1922567,an5815596399,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,DXA,Body Composition (DEXA lean/fat),IMPC_DXA_008_001,Lean/Body weight,0.614736179,Not significant
+Parpbp,MGI:1922567,an6464407673,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,ECG,Electrocardiogram (ECG),IMPC_ECG_005_001,PQ,0.645175158,Not significant
+Parpbp,MGI:1922567,an1778475007,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,HWT,Heart Weight,IMPC_HWT_008_001,Heart weight,0.660318478,Not significant
+Parpbp,MGI:1922567,an9184186385,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,HEM,Hematology,IMPC_HEM_003_001,Hemoglobin,0.676504087,Not significant
+Parpbp,MGI:1922567,an7943524422,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,GRS,Grip Strength,IMPC_GRS_010_001,Forelimb grip strength normalised against body weight,0.701024551,Not significant
+Parpbp,MGI:1922567,an2718867921,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,HEM,Hematology,IMPC_HEM_004_001,Hematocrit,0.712229619,Not significant
+Parpbp,MGI:1922567,an5983033719,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,ECG,Electrocardiogram (ECG),IMPC_ECG_006_001,PR,0.741998992,Not significant
+Parpbp,MGI:1922567,an1008704441,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,IPG,Intraperitoneal glucose tolerance test (IPGTT),IMPC_IPG_011_001,Initial response to glucose challenge,0.74562749,Not significant
+Parpbp,MGI:1922567,an2333267491,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,DXA,Body Composition (DEXA lean/fat),IMPC_DXA_007_001,BMC/Body weight,0.807143132,Not significant
+Parpbp,MGI:1922567,an8817570216,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,LDT,Light-Dark Test,JAX_LDT_006_001,Fecal boli,0.821291617,Not significant
+Parpbp,MGI:1922567,an6763279260,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,DXA,Body Composition (DEXA lean/fat),IMPC_DXA_003_001,Lean mass,0.872916713,Not significant
+Parpbp,MGI:1922567,an8498773462,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,CBC,Clinical Chemistry,IMPC_CBC_010_001,Phosphorus,0.887993342,Not significant
+Parpbp,MGI:1922567,an2873758165,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,ECG,Electrocardiogram (ECG),IMPC_ECG_002_001,HR,0.923665809,Not significant
+Parpbp,MGI:1922567,an3338507858,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,ECG,Electrocardiogram (ECG),IMPC_ECG_004_001,RR,0.953411164,Not significant
+Parpbp,MGI:1922567,an3376769476,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,CBC,Clinical Chemistry,IMPC_CBC_009_001,Calcium,0.95346073,Not significant
+Parpbp,MGI:1922567,an5128673633,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,HEM,Hematology,IMPC_HEM_002_001,Red blood cell count,0.956007981,Not significant
+Parpbp,MGI:1922567,an6548885107,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,OFD,Open Field,JAX_OFD_020_001,Distance travelled - total,0.968266181,Not significant
+Parpbp,MGI:1922567,an8777168411,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,OFD,Open Field,JAX_OFD_009_001,Whole arena average speed,0.96981922,Not significant
+Parpbp,MGI:1922567,an9853473855,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,CBC,Clinical Chemistry,IMPC_CBC_007_001,Albumin,0.981465078,Not significant
+Parpbp,MGI:1922567,an9921701235,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_062_001,Skin texture - whole body,1.0,Not significant
+Parpbp,MGI:1922567,an6833248814,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_029_001,Activity (body position),1.0,Not significant
+Parpbp,MGI:1922567,an7531133105,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_050_001,Forelimb nail - number,1.0,Not significant
+Parpbp,MGI:1922567,an8972293445,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_070_001,Lower teeth appearance,1.0,Not significant
+Parpbp,MGI:1922567,an9039920718,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_026_001,Head morphology,1.0,Not significant
+Parpbp,MGI:1922567,an6661194002,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_078_001,Vocalization,1.0,Not significant
+Parpbp,MGI:1922567,an9183703983,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_012_001,Coat - hair distribution - head,1.0,Not significant
+Parpbp,MGI:1922567,an5991874530,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_004_001,Tail - morphology,1.0,Not significant
+Parpbp,MGI:1922567,an8167981682,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_037_001,Unexpected behaviors,1.0,Not significant
+Parpbp,MGI:1922567,an8275475528,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_028_001,Snout size,1.0,Not significant
+Parpbp,MGI:1922567,an5601093334,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_024_001,Vibrissae - appearance,1.0,Not significant
+Parpbp,MGI:1922567,an9722456860,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_013_001,Coat - hair distribution - abdomen,1.0,Not significant
+Parpbp,MGI:1922567,an4835127776,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_072_001,Genitalia - size,1.0,Not significant
+Parpbp,MGI:1922567,an3416605271,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_015_001,Coat - hair texture / appearance - head,1.0,Not significant
+Parpbp,MGI:1922567,an3244035682,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_016_001,Coat - hair texture / appearance - abdomen,1.0,Not significant
+Parpbp,MGI:1922567,an1517039330,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_038_001,Trunk curl,1.0,Not significant
+Parpbp,MGI:1922567,an8812723006,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_014_001,Coat - hair texture / appearance - back,1.0,Not significant
+Parpbp,MGI:1922567,an9938111619,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_036_001,Startle response,1.0,Not significant
+Parpbp,MGI:1922567,an8837934319,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_074_001,Mouth morphology,1.0,Not significant
+Parpbp,MGI:1922567,an4566693563,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,EYE,Eye Morphology,IMPC_EYE_003_001,Eye Hemorrhage or Blood Presence,1.0,Not significant
+Parpbp,MGI:1922567,an3920796687,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,EYE,Eye Morphology,IMPC_EYE_005_001,Eyelid closure,1.0,Not significant
+Parpbp,MGI:1922567,an7333671432,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,EYE,Eye Morphology,IMPC_EYE_011_001,Pupil Position,1.0,Not significant
+Parpbp,MGI:1922567,an6762528431,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,EYE,Eye Morphology,IMPC_EYE_019_001,Synechia,1.0,Not significant
+Parpbp,MGI:1922567,an9067291832,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,EYE,Eye Morphology,IMPC_EYE_018_001,Fusion between cornea and lens,1.0,Not significant
+Parpbp,MGI:1922567,an6652277769,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,EYE,Eye Morphology,IMPC_EYE_008_001,Corneal opacity,1.0,Not significant
+Parpbp,MGI:1922567,an6217192004,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,EYE,Eye Morphology,IMPC_EYE_014_001,Pupil Light Response,1.0,Not significant
+Parpbp,MGI:1922567,an9434171280,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,EYE,Eye Morphology,IMPC_EYE_016_001,Lens,1.0,Not significant
+Parpbp,MGI:1922567,an5650110496,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,EYE,Eye Morphology,IMPC_EYE_025_001,Retinal Blood Vessels Structure,1.0,Not significant
+Parpbp,MGI:1922567,an5046530877,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,EYE,Eye Morphology,IMPC_EYE_007_001,Cornea,1.0,Not significant
+Parpbp,MGI:1922567,an4951780188,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,EYE,Eye Morphology,IMPC_EYE_015_001,Iris Pigmentation,1.0,Not significant
+Parpbp,MGI:1922567,an2594958930,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,EYE,Eye Morphology,IMPC_EYE_006_001,Narrow eye opening,1.0,Not significant
+Parpbp,MGI:1922567,an7581663480,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,EYE,Eye Morphology,IMPC_EYE_081_001,Corneal deposits,1.0,Not significant
+Parpbp,MGI:1922567,an4583662317,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,FER,Fertility of Homozygous Knock-out Mice,IMPC_FER_019_001,Gross Findings Female,1.0,Not significant
+Parpbp,MGI:1922567,an1010112796,Parpbp<tm1.1(KOMP)Vlcg>,C57BL/6NJ,Early adult,VIA,Viability Primary Screen,IMPC_VIA_001_001,Viability Outcome,1.0,Not significant
+Rhbdl2,MGI:3608413,an2315777871,Rhbdl2<tm1b(KOMP)Wtsi>,C57BL/6NJ,Early adult,SLW,,JAX_SLW_007_001,Light sleep bout lengths mean,,Missing
+Rhbdl2,MGI:3608413,an7172693308,Rhbdl2<tm1b(KOMP)Wtsi>,C57BL/6NJ,Early adult,IPG,Intraperitoneal glucose tolerance test (IPGTT),IMPC_IPG_012_001,Area under glucose response curve,,Missing
+Rhbdl2,MGI:3608413,an2595659271,Rhbdl2<tm1b(KOMP)Wtsi>,C57BL/6NJ,Early adult,HEM,Hematology,IMPC_HEM_002_001,Red blood cell count,0.000000002485991,Significant
+Rhbdl2,MGI:3608413,an5893022821,Rhbdl2<tm1b(KOMP)Wtsi>,C57BL/6NJ,Early adult,CSD,Combined SHIRPA and Dysmorphology,IMPC_CSD_032_001,Locomotor activity,0.008699338,Significant
+Rhbdl2,MGI:3608413,an9980376315,Rhbdl2<tm1b(KOMP)Wtsi>,C57BL/6NJ,Early adult,CBC,Clinical Chemistry,IMPC_CBC_010_001,Phosphorus,0.009278285,Significant
+Rhbdl2,MGI:3608413,an3681315349,Rhbdl2<tm1b(KOMP)Wtsi>,C57BL/6NJ,Early adult,LDT,Light-Dark Test,JAX_LDT_007_001,Latency to first transition into dark,0.009290749,Significant
+Rhbdl2,MGI:3608413,an1559690841,Rhbdl2<tm1b(KOMP)Wtsi>,C57BL/6NJ,Early adult,HEM,Hematology,IMPC_HEM_001_001,White blood cell count,0.01881272,Significant
+Rhbdl2,MGI:3608413,an2359253425,Rhbdl2<tm1b(KOMP)Wtsi>,C57BL/6NJ,Early adult,DXA,Body Composition (DEXA lean/fat),IMPC_DXA_007_001,BMC/Body weight,0.024176968,Significant
+Rhbdl2,MGI:3608413,an6147395598,Rhbdl2<tm1b(KOMP)Wtsi>,C57BL/6NJ,Early adult,ABR,Auditory Brain Stem Response,IMPC_ABR_006_001,"12kHz-evoked ABR Threshold",0.026490066,Significant
+Rhbdl2,MGI:3608413,an1323638095,Rhbdl2<tm1b(KOMP)Wtsi>,C57BL/6NJ,Early adult,HWT,Heart Weight,IMPC_HWT_008_001,Heart weight,0.03838243,Significant
+Rhbdl2,MGI:3608413,an9190683262,Rhbdl2<tm1b(KOMP)Wtsi>,C57BL/6NJ,Early adult,DXA,Body Composition (DEXA lean/fat),IMPC_DXA_009_001,Fat/Body weight,0.049471842,Significant
