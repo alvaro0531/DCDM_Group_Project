@@ -140,3 +140,28 @@ SELECT *
 FROM chrom2
 WHERE gene_accession_id IN ('MGI:109161', 'MGI:1922567', 'MGI:3608413', 'MGI:102934')
    OR gene_symbol IN ('Grk5', 'Parpbp', 'Rhbdl2', 'Scx');
+
+-- Bonus query to conduct using our 6 groups (Behaviour, Brain, Clinical_chemistry_and_metabolism, Haematology_and_immunophenotyping, Images, and Weight) for Grk5, Parpbp, Rhbdl2, and Scx from Data_base_merged. 
+
+-- Check all rows in parameter_group contain our 6 groups
+SELECT * FROM parameter_group;
+
+-- Query for the 4 active genes explicitly returning group_name
+SELECT DISTINCT
+    qg.gene_symbol,
+    qg.gene_accession_id,
+    pgm.parameter_id,
+    COALESCE(p.parameter_name, g.parameter_name) AS parameter_name,
+    pr.procedure_name,
+    pgm.group_id,
+    pg.group_name,
+    g.p_value
+FROM group14_query_genes qg
+LEFT JOIN group14_cleaned_imputed g ON qg.gene_accession_id = g.gene_accession_id
+LEFT JOIN parameters p ON g.parameter_id = p.parameter_id
+LEFT JOIN procedures pr ON p.procedure_code = pr.procedure_code
+LEFT JOIN parameter_group_member pgm ON p.parameter_id = pgm.parameter_id
+LEFT JOIN parameter_group pg ON pgm.group_id = pg.group_id
+WHERE qg.gene_symbol IN ('Grk5', 'Parpbp', 'Rhbdl2', 'Scx')
+ORDER BY qg.gene_symbol, pg.group_name, g.p_value;
+
