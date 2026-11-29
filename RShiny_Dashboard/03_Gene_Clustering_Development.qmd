@@ -1,0 +1,5899 @@
+---
+title: "03_Gene_Clustering_Development"
+format: html
+editor: visual
+---
+
+# Gene Clustering Development
+
+## Part I – Initial Methodological Development
+
+#### **Exploratory Research**
+
+**Aim:**
+
+- To develop an interactive clustered heatmap that identifies groups of genes exhibiting similar statistical score profiles across multiple phenotypes.
+
+- Hierarchical clustering will be used to investigate relationships between genes, with particular consideration given to phenotype coverage, repeated analyses, missing observations and statistical interpretation.
+
+#### Helper Functions
+
+Reusable analytical functions were implemented to maintain consistency in data preparation, phenotype-group scoring, hierarchical clustering and interactive visualisation. The final validated functions were consolidated within `R/data_functions.R` to support reproducibility across the development documentation and dashboard.
+
+| Helper function | Purpose |
+|----|----|
+| `load_data()` | Imports cleaned data using relative file paths. |
+| `prepare_data()` | Prepares biological variables, statistical scores and significance classifications. |
+| `load_group_reference()` | Imports phenotype-group reference data. |
+| `prepare_group_data()` | Maps phenotype groups and identifies eligible analysis records. |
+| `aggregate_group_scores()` | Calculates gene-level and knockout-model-level statistical scores. |
+| `build_group_clustering_matrix()` | Constructs clustering matrices using phenotype coverage criteria. |
+| `run_group_clustering()` | Performs hierarchical clustering and determines cluster membership. |
+| `get_cluster_plot_height()` | Calculates appropriate heatmap display dimensions. |
+| `plot_group_clustering_heatmap()` | Generates interactive clustered heatmaps. |
+
+#### Reproducible Environment Setup
+
+```{r}
+required_files <- c(
+  "R/data_functions.R",
+  "cleaned_data/Group14_Cleaned_Imputed_Dataset.csv",
+  "config/original_genes_of_interest.csv"
+)
+
+file_validation <- data.frame(
+  file = required_files,
+  available = file.exists(required_files)
+)
+
+print(file_validation)
+
+stopifnot(all(file_validation$available))
+```
+
+```{r}
+required_packages <- c(
+  "dplyr",
+  "tidyr",
+  "ggplot2",
+  "plotly",
+  "shiny",
+  "bslib",
+  "DT"
+)
+
+package_validation <- data.frame(
+  package = required_packages,
+  available = vapply(
+    required_packages,
+    requireNamespace,
+    logical(1),
+    quietly = TRUE
+  )
+)
+
+print(package_validation)
+
+stopifnot(all(package_validation$available))
+
+R.version.string
+```
+
+### Initial Data Investigation
+
+The cleaned and imputed Group 14 IMPC data was investigated to establish its suitability for gene clustering. Initial assessment focuses on dataset dimensions, biological identifiers, phenotype coverage and statistical result availability before constructing the gene-phenotype matrix.
+
+#### Load Analytical Functions and Dataset
+
+The existing reusable analytical functions are loaded to ensure consistency with Gene Explorer and Phenotype Explorer.
+
+```{r}
+source("R/data_functions.R")
+
+clustering_data <- prepare_data(
+  load_data("Group14_Cleaned_Imputed_Dataset.csv"),
+  alpha = 0.0001
+)
+
+dim(clustering_data)
+
+head(clustering_data)
+
+str(clustering_data)
+```
+
+#### Initial Dataset Coverage
+
+The biological and statistical coverage of the dataset was quantified to establish the available observations for clustering.
+
+```{r}
+clustering_summary <- data.frame(
+  
+  analysis_records = nrow(clustering_data),
+  
+  unique_genes = dplyr::n_distinct(
+    clustering_data$gene_accession_id
+  ),
+  
+  knockout_models = dplyr::n_distinct(
+    clustering_data$gene_accession_id,
+    clustering_data$model_label
+  ),
+  
+  valid_parameter_ids = dplyr::n_distinct(
+    clustering_data$parameter_id[
+      !is.na(clustering_data$parameter_id) &
+        nzchar(trimws(clustering_data$parameter_id))
+    ]
+  ),
+  
+  finite_scores = sum(
+    is.finite(clustering_data$score)
+  ),
+  
+  missing_pvalues = sum(
+    is.na(clustering_data$p_value)
+  ),
+  
+  reported_zero_pvalues = sum(
+    clustering_data$p_value == 0,
+    na.rm = TRUE
+  )
+)
+
+print(clustering_summary)
+```
+
+These results confirmed consistency with previous visualisations and established the initial analytical coverage for gene clustering.
+
+### Gene and Phenotype Coverage Assessment
+
+Before performing clustering, we need to understand how extensively each gene has been phenotyped. This is important because clustering genes with very limited or substantially different phenotype coverage could produce misleading relationships.
+
+#### Identify Eligible Statistical Records
+
+Records containing usable parameter identifiers and finite statistical scores were identified as potential observations for clustering. Excluded records were retained within the original dataset to maintain data integrity and transparency.
+
+```{r}
+clustering_parts <- split_phenotype_records(
+  clustering_data
+)
+
+clustering_eligible <- clustering_parts$valid |>
+  dplyr::filter(is.finite(score))
+
+eligibility_summary <- data.frame(
+  total_records = nrow(clustering_data),
+  
+  unresolved_parameter_records = nrow(
+    clustering_parts$unresolved
+  ),
+  
+  non_finite_valid_records = sum(
+    !is.finite(clustering_parts$valid$score)
+  ),
+  
+  eligible_records = nrow(clustering_eligible),
+  
+  eligible_genes = dplyr::n_distinct(
+    clustering_eligible$gene_accession_id
+  ),
+  
+  eligible_parameters = dplyr::n_distinct(
+    clustering_eligible$parameter_id
+  )
+)
+
+print(eligibility_summary)
+```
+
+```{r}
+eligibility_checks <- c(
+  
+  all_records_accounted_for =
+    nrow(clustering_eligible) +
+    nrow(clustering_parts$unresolved) +
+    sum(!is.finite(clustering_parts$valid$score)) ==
+    nrow(clustering_data),
+  
+  all_scores_finite =
+    all(is.finite(clustering_eligible$score)),
+  
+  all_parameter_ids_valid =
+    all(
+      !is.na(clustering_eligible$parameter_id) &
+        nzchar(trimws(clustering_eligible$parameter_id))
+    ),
+  
+  unique_analysis_ids =
+    anyDuplicated(
+      clustering_eligible$analysis_id
+    ) == 0
+)
+
+print(eligibility_checks)
+
+stopifnot(all(eligibility_checks))
+```
+
+Analytical eligibility assessment identified 28,099 records containing usable parameter identifiers and finite statistical scores, representing 2849 genes and 1759 parameter identifiers. 70 unresolved parameter records and 491 records with valid identifiers but non-finite scores were excluded from clustering eligibility without modifying the original dataset. All validation checks passed.
+
+### Phenotype Coverage Across Genes
+
+- Investigate how many distinct phenotypes have eligible statistical scores for each gene.
+
+- Phenotype coverage was quantified for each eligible gene using distinct parameter identifiers. The contribution of coverage was examined to identify genes with limited observations and assess the potential sparsity of the gene-phenotype matrix.
+
+```{r}
+gene_coverage <- clustering_eligible |>
+  dplyr::group_by(
+    gene_accession_id,
+    gene_symbol
+  ) |>
+  dplyr::summarise(
+    phenotypes = dplyr::n_distinct(parameter_id),
+    analysis_records = dplyr::n(),
+    knockout_models = dplyr::n_distinct(model_label),
+    .groups = "drop"
+  ) |>
+  dplyr::arrange(
+    dplyr::desc(phenotypes),
+    gene_symbol,
+    gene_accession_id
+  )
+
+head(gene_coverage, 10)
+
+summary(gene_coverage$phenotypes)
+```
+
+#### Distribution of Phenotype Coverage
+
+The number of genes within different phenotype coverage ranges was calculated to assess the availability of multi-phenotype profiles.
+
+```{r}
+coverage_distribution <- data.frame(
+  coverage = c(
+    "1 phenotype",
+    "2–5 phenotypes",
+    "6–10 phenotypes",
+    "11–25 phenotypes",
+    "26–50 phenotypes",
+    "51–100 phenotypes",
+    "More than 100 phenotypes"
+  ),
+  
+  genes = c(
+    sum(gene_coverage$phenotypes == 1),
+    sum(gene_coverage$phenotypes >= 2 &
+          gene_coverage$phenotypes <= 5),
+    sum(gene_coverage$phenotypes >= 6 &
+          gene_coverage$phenotypes <= 10),
+    sum(gene_coverage$phenotypes >= 11 &
+          gene_coverage$phenotypes <= 25),
+    sum(gene_coverage$phenotypes >= 26 &
+          gene_coverage$phenotypes <= 50),
+    sum(gene_coverage$phenotypes >= 51 &
+          gene_coverage$phenotypes <= 100),
+    sum(gene_coverage$phenotypes > 100)
+  )
+)
+
+coverage_distribution$percentage <- round(
+  coverage_distribution$genes /
+    nrow(gene_coverage) * 100,
+  2
+)
+
+print(coverage_distribution)
+
+stopifnot(
+  sum(coverage_distribution$genes) ==
+    dplyr::n_distinct(
+      clustering_eligible$gene_accession_id
+    ),
+  anyDuplicated(gene_coverage$gene_accession_id) == 0
+)
+```
+
+This matters to do because a gene with 100 available phenotype scores provides a substantially richer statistical profile than a gene with only one score. Even two genes with extensive phenotype coverage may have been tested for a different phenotype.
+
+Phenotype coverage varied substantially across the 2849 eligible genes, ranging from 1 to 499 distinct parameter identifiers, with a median of seven and a mean of 8.95. Approximately 76.90% of genes contained eligible statistical scores for ten or fewer phenotypes, indicating sparsity in the potential gene-phenotype matrix. This uneven coverage necessitates careful assessment of shared phenotype availability before hierarchical clustering to avoid misleading statistical relationships.
+
+### Phenotype Coverage Across the Research-Priority Genes
+
+- Before investigating shared phenotypes, we should establish the eligible coverage of the five research-priority genes specifically.
+
+- The research-priority gene configuration was loaded to assess eligible phenotype coverage within the designated gene panel to distinguish overall analysis record availability from observations suitable for numerical clustering.
+
+```{r}
+priority_panel <- read.csv(
+  file.path("config", "original_genes_of_interest.csv"),
+  stringsAsFactors = FALSE
+)
+
+priority_gene_coverage <- priority_panel |>
+  dplyr::left_join(
+    gene_coverage,
+    by = "gene_symbol"
+  ) |>
+  dplyr::arrange(gene_symbol)
+
+print(priority_gene_coverage)
+```
+
+```{r}
+priority_coverage_checks <- c(
+  
+  all_priority_genes_retained =
+    setequal(
+      priority_gene_coverage$gene_symbol,
+      priority_panel$gene_symbol
+    ),
+  
+  unique_priority_genes =
+    anyDuplicated(
+      priority_gene_coverage$gene_symbol
+    ) == 0,
+  
+  all_genes_have_eligible_scores =
+    all(
+      !is.na(priority_gene_coverage$phenotypes) &
+        priority_gene_coverage$phenotypes > 0
+    )
+)
+
+print(priority_coverage_checks)
+```
+
+- All 5 research-priority genes contained eligible statistical scores, representing 428 of the original 439 analysis records.
+
+- Eligible phenotype coverage ranged from one parameter identifier for Muc5ac to 123 for Scx.
+
+- Each gene was represented by a single knockout model.
+
+- All validation checks passed, although substantial differences in phenotype coverage necessitate further investigation of shared observations before clustering.
+
+### Shared Phenotype Investigation
+
+Pairwise phenotype overlap was calculated between the five research-priority genes using eligible parameter identifiers to determine the number of shared statistical observations available for direct comparison between gene profiles.
+
+```{r}
+priority_phenotype_sets <- lapply(
+  priority_gene_coverage$gene_accession_id,
+  function(gene_id) {
+    
+    unique(
+      clustering_eligible$parameter_id[
+        clustering_eligible$gene_accession_id == gene_id
+      ]
+    )
+  }
+)
+
+names(priority_phenotype_sets) <-
+  priority_gene_coverage$gene_symbol
+
+priority_overlap_matrix <- outer(
+  names(priority_phenotype_sets),
+  names(priority_phenotype_sets),
+  Vectorize(function(gene_a, gene_b) {
+    
+    length(intersect(
+      priority_phenotype_sets[[gene_a]],
+      priority_phenotype_sets[[gene_b]]
+    ))
+  })
+)
+
+dimnames(priority_overlap_matrix) <- list(
+  names(priority_phenotype_sets),
+  names(priority_phenotype_sets)
+)
+
+print(priority_overlap_matrix)
+```
+
+**Key findings:**
+
+| Component | Finding | Interpretation |
+|----|----|----|
+| Greatest pairwise overlap | Parpbp and Rhbdl2 share 42 eligible phenotypes. | Provides the largest number of shared observations for pairwise comparison within the priority panel. |
+| Comparable gene profiles | Grk5, Parpbp, Rhbdl2 and Scx share between 24 and 42 eligible phenotypes in pairwise comparisons. | Supports further investigation of statistical profile similarity. |
+| Muc5ac coverage | No shared eligible phenotypes with the other four research-priority genes. | Prevents meaningful direct profile comparison within the priority panel. |
+| Statistical interpretation | Greater phenotype overlap does not necessarily indicate greater statistical similarity. | Shared phenotype coverage establishes the availability of comparable observations rather than the strength of similarity between genes. |
+
+#### Shared Phenotypes Across Multiple Genes.
+
+- Although the four genes have substantial pairwise overlap, we do not know how many phenotypes are shared by all four simultaneously.
+
+- Shared parameter identifiers were identified across the complete research-priority panel and the subset of four genes exhibiting pairwise phenotype overlap, evlauating the feasibility of constructing a complete statistical score matrix without imputing missing observations.
+
+```{r}
+# Identify genes with pairwise phenotype overlap
+overlap_totals <- rowSums(priority_overlap_matrix) -
+  diag(priority_overlap_matrix)
+
+comparable_genes <- names(
+  overlap_totals[overlap_totals > 0]
+)
+
+# Shared phenotypes across all five genes
+shared_all_priority <- Reduce(
+  intersect,
+  priority_phenotype_sets
+)
+
+# Shared phenotypes across comparable genes
+shared_comparable <- Reduce(
+  intersect,
+  priority_phenotype_sets[comparable_genes]
+)
+
+shared_coverage_summary <- data.frame(
+  gene_panel = c(
+    "All research-priority genes",
+    "Genes with pairwise overlap"
+  ),
+  
+  genes = c(
+    length(priority_phenotype_sets),
+    length(comparable_genes)
+  ),
+  
+  shared_phenotypes = c(
+    length(shared_all_priority),
+    length(shared_comparable)
+  )
+)
+
+print(comparable_genes)
+
+print(shared_coverage_summary)
+```
+
+```{r}
+shared_phenotype_details <- clustering_eligible |>
+  dplyr::filter(
+    parameter_id %in% shared_comparable
+  ) |>
+  dplyr::distinct(
+    parameter_id,
+    parameter_name
+  ) |>
+  dplyr::arrange(parameter_name, parameter_id)
+
+print(shared_phenotype_details)
+```
+
+This allows us to examine which biological parameters can contribute to a common clustering profile.
+
+#### Shared Phenotype Coverage Across the Full Dataset
+
+- Eligible phenotype coverage was assessed across the complete dataset to identify parameter identifiers with sufficient gene representation for comparative clustering.
+
+```{r}
+phenotype_coverage <- clustering_eligible |>
+  dplyr::group_by(
+    parameter_id,
+    parameter_name
+  ) |>
+  dplyr::summarise(
+    genes = dplyr::n_distinct(gene_accession_id),
+    analysis_records = dplyr::n(),
+    .groups = "drop"
+  ) |>
+  dplyr::arrange(
+    dplyr::desc(genes),
+    parameter_id
+  )
+
+head(phenotype_coverage, 10)
+
+summary(phenotype_coverage$genes)
+```
+
+```{r}
+phenotype_representation <- data.frame(
+  minimum_genes = c(2, 5, 10, 25, 50, 100, 500)
+)
+
+phenotype_representation$available_phenotypes <- vapply(
+  phenotype_representation$minimum_genes,
+  function(n) {
+    sum(phenotype_coverage$genes >= n)
+  },
+  integer(1)
+)
+
+print(phenotype_representation)
+
+stopifnot(
+  all(phenotype_coverage$genes > 0),
+  anyDuplicated(phenotype_coverage$parameter_id) == 0,
+  nrow(phenotype_coverage) == 1759,
+  sum(phenotype_coverage$analysis_records) ==
+    nrow(clustering_eligible)
+)
+```
+
+| Component | Finding | Interpretation |
+|----|----|----|
+| Phenotype representation | Between 1 and 121 genes per phenotype. | Gene representation varies substantially across parameters. |
+| Typical representation | Median of 6 and mean of 14.5 genes per phenotype. | The distribution is right-skewed. |
+| Greatest representation | Pupil Shape contains 121 genes and 142 analysis records. | Provides extensive individual phenotype coverage. |
+| Limited representation | 282 phenotypes contain only one eligible gene. | Cannot independently support between-gene comparisons. |
+| Extensive representation | 150 phenotypes contain at least 50 genes, and 30 contain at least 100 genes. | Provides potential candidates for multi-phenotype comparisons, subject to shared coverage. |
+| Clustering limitation | Individual phenotype representation does not establish joint coverage. | Shared observations must be assessed across the selected parameters before clustering. |
+
+Eligibile phenotype representation ranged from one to 121 genes per parameter identifier, with a median of six and a mean of 14.5. Only 30 phenotypes contained eligible statistical scores for at least 100 genes. These findings demonstrate substantial variation in gene representation and support a coverage-aware clustering approach based on shared phenotype observations, rather than unrestricted clustering across the complete dataset.
+
+### Repeated Analysis and Knockout model Aggregation
+
+The heatmap requires one statistical score per gene-phenotype combination, but the dataset can contain multiple analysis records for the same combination. This is an important methodological issue.
+
+We need to determine an appropriate method for obtaining one representative score without misrepresenting the original observations.
+
+#### Investigate Repeated Gene-Phenotype Combinations
+
+Eligible analysis records were grouped by accession identifier and parameter identifier to identify repeated gene-phenotype combinations.
+
+The number of knockout models, developmental stages and distinct statistical scores was examined to assess potential sources of repeated observations before determining an aggregation strategy.
+
+```{r}
+gene_phenotype_repeats <- clustering_eligible |>
+  dplyr::group_by(
+    gene_accession_id,
+    gene_symbol,
+    parameter_id,
+    parameter_name
+  ) |>
+  dplyr::summarise(
+    analysis_records = dplyr::n(),
+    knockout_models = dplyr::n_distinct(model_label),
+    life_stages = dplyr::n_distinct(mouse_life_stage),
+    distinct_scores = dplyr::n_distinct(score),
+    .groups = "drop"
+  ) |>
+  dplyr::arrange(
+    dplyr::desc(analysis_records),
+    gene_accession_id,
+    parameter_id
+  )
+
+head(gene_phenotype_repeats, 10)
+```
+
+Repeated gene-phenotype combinations are then quantified to distinguish repeated statistical observations from combinations involving different knockout models, developmental stages or statistical scores.
+
+```{r}
+repeat_summary <- data.frame(
+  total_gene_phenotype_combinations =
+    nrow(gene_phenotype_repeats),
+  
+  single_record_combinations =
+    sum(gene_phenotype_repeats$analysis_records == 1),
+  
+  repeated_combinations =
+    sum(gene_phenotype_repeats$analysis_records > 1),
+  
+  multiple_model_combinations =
+    sum(gene_phenotype_repeats$knockout_models > 1),
+  
+  multiple_life_stage_combinations =
+    sum(gene_phenotype_repeats$life_stages > 1),
+  
+  different_score_combinations =
+    sum(gene_phenotype_repeats$distinct_scores > 1),
+  
+  maximum_records_per_combination =
+    max(gene_phenotype_repeats$analysis_records)
+)
+
+print(repeat_summary)
+```
+
+```{r}
+repeat_checks <- c(
+  all_records_accounted_for =
+    sum(gene_phenotype_repeats$analysis_records) ==
+    nrow(clustering_eligible),
+  
+  unique_gene_phenotype_combinations =
+    nrow(gene_phenotype_repeats) ==
+    dplyr::n_distinct(
+      gene_phenotype_repeats$gene_accession_id,
+      gene_phenotype_repeats$parameter_id
+    ),
+  
+  all_combinations_contain_records =
+    all(gene_phenotype_repeats$analysis_records >= 1),
+  
+  valid_score_counts =
+    all(
+      gene_phenotype_repeats$distinct_scores <=
+        gene_phenotype_repeats$analysis_records
+    )
+)
+
+print(repeat_checks)
+
+stopifnot(all(repeat_checks))
+```
+
+The 28099 eligible analysis records represented 25503 unique gene-phenotype combinations, of which 1412 contained repeated observations. Multiple knockout models were identified within 639 combinations, whilst 522 contained distinct statistical scores. Only two combinations involved multiple life stages.
+
+These findings support a structured aggregation strategy that accounts for repeated observations and knockout model representation without modifying the original analysis records. All record accounting and uniqueness checks passed.
+
+#### Aggregation Strategy and Justification
+
+- We need to decide how to obtain one representative statistical score per gene-phenotype combination.
+
+- Using a hierarchical median-based approach is the most suitable rather than calculating the median of all available records.
+
+- It summarises observations within stages and models before gene-level aggregation. There is a limitation, though, it may conceal model-specific differences, but it provides a more balanced representation.
+
+#### Investigation of Multiple Life Stage Combinations
+
+```{r}
+multiple_stage_combinations <- gene_phenotype_repeats |>
+  dplyr::filter(life_stages > 1)
+
+multiple_stage_details <- clustering_eligible |>
+  dplyr::semi_join(
+    multiple_stage_combinations,
+    by = c("gene_accession_id", "parameter_id")
+  ) |>
+  dplyr::select(
+    analysis_id,
+    gene_symbol,
+    gene_accession_id,
+    parameter_id,
+    parameter_name,
+    model_label,
+    mouse_life_stage,
+    p_value,
+    score
+  ) |>
+  dplyr::arrange(
+    gene_accession_id,
+    parameter_id,
+    model_label,
+    mouse_life_stage,
+    analysis_id
+  )
+
+print(multiple_stage_details)
+```
+
+Identical statistical observations were identified within matching gene, phenotype, knockout model and life stage combinations to assess the extent of repeated numerical information.
+
+```{r}
+distinct_clustering_observations <- clustering_eligible |>
+  dplyr::distinct(
+    gene_accession_id,
+    parameter_id,
+    model_label,
+    mouse_life_stage,
+    score
+  )
+
+observation_summary <- data.frame(
+  original_eligible_records =
+    nrow(clustering_eligible),
+  
+  distinct_statistical_observations =
+    nrow(distinct_clustering_observations),
+  
+  repeated_identical_observations =
+    nrow(clustering_eligible) -
+    nrow(distinct_clustering_observations)
+)
+
+print(observation_summary)
+```
+
+These results are useful because they clarify two important issues before we implement hierarchical median aggregation. In particular, the two apparent multiple-life-stage combinations are actually associated with missing life stage information, rather than confirmed differences in developmental stages.
+
+| Gene  | Phenotype          | Recorded life stages    | Statistical scores |
+|-------|--------------------|-------------------------|--------------------|
+| Nsun2 | Hindlimb foot pads | Early adult and missing | 0.0000, 0.0000     |
+| Sirt2 | Total cholesterol  | Early adult and missing | 0.2130, 0.5206     |
+
+| Finding | Interpretation |
+|----|----|
+| Both combinations contain missing life stage information. | Neither demonstrates confirmed variation across multiple known developmental stages. |
+| Nsun2 contains identical statistical scores. | Both observations provide equivalent numerical information. |
+| Sirt2 contains different statistical scores. | Both observations should contribute to the descriptive aggregation. |
+| Missing developmental information | Must not be automatically assigned to the Early adult category without supporting evidence. |
+
+Investigation of the two gene-phenotype combinations initially identified as containing multiple life stages revealed that both involved missing developmental stage information alongside Early adult observations. Nsun2 contained identical statiscal scores, whilst Sirt2 contained different scores. missing life stage information was retained without unsupported imputation.
+
+The eligible dataset contained 26,610 distinct statistical observations when assessed using gene accession identifiers, parameter identifiers, knockout models, life stages and statistical scores. 1489 records contained numerically identical information under these criteria.
+
+These records were not classified as erroneous duplicates, as identical statistical scores do not establish that the underlying analyses are equivalent.
+
+#### Final Hierarchical Median Aggregation
+
+Based on these findings, retaining all the eligible analysis records is most suitable for primary aggregation.
+
+We cannot establish whether identical scores represent genuinely duplicated statistical tests or independent observations producing the same result. So we can assess the impact of collapsing identical observations later through sensitivity analysis.
+
+#### Life Stage-Level Aggregation
+
+Eligible statistical observations were summarised within each knockout model and recorded life stage using the median transformed statistical score. Missing life stage information was retained as a separate unknown-stage group.
+
+```{r}
+stage_level_scores <- clustering_eligible |>
+  dplyr::group_by(
+    gene_accession_id,
+    gene_symbol,
+    parameter_id,
+    parameter_name,
+    model_label,
+    mouse_life_stage
+  ) |>
+  dplyr::summarise(
+    stage_score = median(score),
+    analysis_records = dplyr::n(),
+    .groups = "drop"
+  )
+
+head(stage_level_scores, 10)
+
+dim(stage_level_scores)
+```
+
+#### Knockout Model-Level Aggregation
+
+Stage level statistical scores were aggregated within each knockout model, reducing the influence of unequal analysis frequencies across recorded life stages.
+
+```{r}
+model_level_scores <- stage_level_scores |>
+  dplyr::group_by(
+    gene_accession_id,
+    gene_symbol,
+    parameter_id,
+    parameter_name,
+    model_label
+  ) |>
+  dplyr::summarise(
+    model_score = median(stage_score),
+    stage_groups = dplyr::n(),
+    analysis_records = sum(analysis_records),
+    .groups = "drop"
+  )
+
+head(model_level_scores, 10)
+
+dim(model_level_scores)
+```
+
+#### Gene Level Aggregation
+
+Model-level statistical scores were summarised using the median to obtain one representative descriptive score per gene-phenotype combination, providing unequal representation to each available knockout model.
+
+```{r}
+gene_level_scores <- model_level_scores |>
+  dplyr::group_by(
+    gene_accession_id,
+    gene_symbol,
+    parameter_id,
+    parameter_name
+  ) |>
+  dplyr::summarise(
+    aggregated_score = median(model_score),
+    knockout_models = dplyr::n(),
+    analysis_records = sum(analysis_records),
+    .groups = "drop"
+  ) |>
+  dplyr::arrange(
+    gene_accession_id,
+    parameter_id
+  )
+
+head(gene_level_scores, 10)
+
+dim(gene_level_scores)
+```
+
+#### Aggregation Validation
+
+```{r}
+aggregation_checks <- c(
+  
+  stage_records_accounted_for =
+    sum(stage_level_scores$analysis_records) ==
+    nrow(clustering_eligible),
+  
+  model_records_accounted_for =
+    sum(model_level_scores$analysis_records) ==
+    nrow(clustering_eligible),
+  
+  gene_records_accounted_for =
+    sum(gene_level_scores$analysis_records) ==
+    nrow(clustering_eligible),
+  
+  expected_gene_phenotype_combinations =
+    nrow(gene_level_scores) == 25503,
+  
+  unique_gene_phenotype_combinations =
+    anyDuplicated(
+      gene_level_scores[, c(
+        "gene_accession_id",
+        "parameter_id"
+      )]
+    ) == 0,
+  
+  all_aggregated_scores_finite =
+    all(is.finite(gene_level_scores$aggregated_score)),
+  
+  all_aggregated_scores_non_negative =
+    all(gene_level_scores$aggregated_score >= 0)
+)
+
+print(aggregation_checks)
+
+stopifnot(all(aggregation_checks))
+```
+
+**Key Findings:**
+
+Hierarchical median aggregation reduced 28,099 eligible analysis records to 26,346 life stage-level scores, 26,344 knockout model-level scores and 25,503 gene-level scores. The final output matched the expected number of unique gene-phenotype combinations. Original analysis record counts were maintained throughout the aggregation process to support traceability and validation.
+
+#### Additional Aggregation Accuracy Validation
+
+- Before constructing the matrix, we need to confirm that all 24,091 single-record combinations retain their original statistical scores.
+
+- Confirm that every aggregated score falls within its original observed statistical score range.
+
+- This is important because obtaining the expected number of rows alone does not establish numerical accuracy.
+
+#### Validate Aggregated Statistical Scores
+
+- Aggregated gene-level scores were compared against their original statistical observations to verify numerical consistency, preservation of single-record scores and appropriate aggregation boundaries.
+
+```{r}
+original_score_summary <- clustering_eligible |>
+  dplyr::group_by(
+    gene_accession_id,
+    parameter_id
+  ) |>
+  dplyr::summarise(
+    original_records = dplyr::n(),
+    minimum_score = min(score),
+    maximum_score = max(score),
+    .groups = "drop"
+  )
+
+aggregation_comparison <- gene_level_scores |>
+  dplyr::left_join(
+    original_score_summary,
+    by = c(
+      "gene_accession_id",
+      "parameter_id"
+    )
+  )
+
+single_record_scores <- aggregation_comparison |>
+  dplyr::filter(original_records == 1)
+
+tolerance <- 1e-10
+
+score_accuracy_checks <- c(
+  
+  expected_single_record_count =
+    nrow(single_record_scores) == 24091,
+  
+  single_record_scores_preserved =
+    all(
+      abs(
+        single_record_scores$aggregated_score -
+          single_record_scores$minimum_score
+      ) <= tolerance
+    ),
+  
+  aggregated_scores_within_range =
+    all(
+      aggregation_comparison$aggregated_score >=
+        aggregation_comparison$minimum_score - tolerance &
+        aggregation_comparison$aggregated_score <=
+        aggregation_comparison$maximum_score + tolerance
+    ),
+  
+  individual_record_counts_preserved =
+    all(
+      aggregation_comparison$analysis_records ==
+        aggregation_comparison$original_records
+    ),
+  
+  all_combinations_matched =
+    !anyNA(aggregation_comparison$original_records)
+)
+
+print(score_accuracy_checks)
+
+stopifnot(all(score_accuracy_checks))
+```
+
+Hierarchical median aggregation successfully produced 25,503 unique gene-phenotype scores whilst accounting for all 28,099 eligible analysis records. Numerical validation confirmed that all 24,091 single-record combinations retained their original statistical scores and that aggregated scores remained within their original observed ranges. All 12 validation checks passed, supporting numerical consistency and data preservation of the aggregation methodology.
+
+### Missing Data Assessment and Handling
+
+- We need to investigate the extent of missing observations within our potential gene-phenotype matrix.
+
+- This is different from missing p-values because even after excluding non-finite scores, many genes do not have available observations for the same phenotypes.
+
+#### Quantify Gene-Phenotype Matrix Sparsity
+
+The theoretical dimensions and observations of the complete gene-phenotype matrix were assessed to quantify the extent of unavailable statistical scores before selecting an appropriate missing data strategy.
+
+```{r}
+matrix_genes <- dplyr::n_distinct(
+  gene_level_scores$gene_accession_id
+)
+
+matrix_phenotypes <- dplyr::n_distinct(
+  gene_level_scores$parameter_id
+)
+
+possible_combinations <- matrix_genes *
+  matrix_phenotypes
+
+observed_combinations <- nrow(
+  gene_level_scores
+)
+
+missing_combinations <- possible_combinations -
+  observed_combinations
+
+matrix_coverage_summary <- data.frame(
+  genes = matrix_genes,
+  phenotypes = matrix_phenotypes,
+  possible_combinations = possible_combinations,
+  observed_combinations = observed_combinations,
+  missing_combinations = missing_combinations,
+  observed_percentage = round(
+    observed_combinations /
+      possible_combinations * 100, 4
+  ),
+  missing_percentage = round(
+    missing_combinations /
+      possible_combinations * 100, 4
+  )
+)
+
+print(matrix_coverage_summary)
+```
+
+The theoretical gene-phenotype matrix comprised 5,011,391 possible combinations, of which only 25,503 contained eligible aggregated statistical scores, resulting in 99.4911% matrix sparsity. This extensive sparsity supports a coverage-aware clustering strategy based on shared phenotype observations without artifical score imputation. Unavailable combinations were treated as absent statistical information rather than evidence of non-significant associations.
+
+#### Missing Data Strategy and Justification
+
+We need to distinguish between three different scenarios.
+
+| Scenario | Representation | Analytical treatment |
+|----|----|----|
+| Valid p-value of 1 | Statistical score of 0 | Retain as an observed score. |
+| Missing or reported-zero p-value | No finite statistical score | Exclude from numerical clustering eligibility. |
+| No eligible gene–phenotype observation | `NA` | Retain as unavailable; do not replace with zero. |
+
+Zero imputation would be inappropriate because artificial zero scores introduce unsupported statistical information, whereas unavailable observations remain distinguishable from genuine zero scores.
+
+The primary approach is to complete shared-phenotype clustering, where genes are compared using a common set of eligible observations. This avoids unsupported imputation, although it may restrict the number of genes and phenotypes included in each comparison.
+
+### Gene Phenotype Matrix Construction
+
+#### Extract Comparable Gene-Phenotype Scores
+
+We can finally construct the first actual clustering matrix using the four comparable research-priority genes across their ten shared parameter identifiers to establish a complete dataset for initial hierarchical clustering.
+
+```{r}
+priority_clustering_scores <- gene_level_scores |>
+  dplyr::filter(
+    gene_symbol %in% comparable_genes,
+    parameter_id %in% shared_comparable
+  ) |>
+  dplyr::arrange(
+    gene_symbol,
+    parameter_id
+  )
+
+print(priority_clustering_scores)
+
+dim(priority_clustering_scores)
+```
+
+#### Construct the Gene-Phenotype Matrix
+
+The aggregated statistical scores were reconstructed from long to wide format, with genes represented as rows and phenotype parameter identifiers represented as columns.
+
+```{r}
+priority_matrix_data <- priority_clustering_scores |>
+  dplyr::select(
+    gene_symbol,
+    parameter_id,
+    aggregated_score
+  ) |>
+  tidyr::pivot_wider(
+    names_from = parameter_id,
+    values_from = aggregated_score
+  ) |>
+  dplyr::arrange(gene_symbol)
+
+priority_matrix <- as.matrix(
+  priority_matrix_data[, -1]
+)
+
+rownames(priority_matrix) <-
+  priority_matrix_data$gene_symbol
+
+priority_matrix <- priority_matrix[
+  ,
+  sort(colnames(priority_matrix)),
+  drop = FALSE
+]
+
+print(round(priority_matrix, 3))
+
+dim(priority_matrix)
+```
+
+#### Matrix Validation
+
+The resulting matrix was validated to confirm complete shared phenotype coverage, unique biological identifiers and the absence of missing or non-finite statistical scores.
+
+```{r}
+matrix_checks <- c(
+  
+  expected_gene_count =
+    nrow(priority_matrix) == 4,
+  
+  expected_phenotype_count =
+    ncol(priority_matrix) == 10,
+  
+  expected_statistical_scores =
+    length(priority_matrix) == 40,
+  
+  no_missing_scores =
+    !anyNA(priority_matrix),
+  
+  all_scores_finite =
+    all(is.finite(priority_matrix)),
+  
+  all_scores_non_negative =
+    all(priority_matrix >= 0),
+  
+  unique_gene_labels =
+    anyDuplicated(rownames(priority_matrix)) == 0,
+  
+  unique_parameter_ids =
+    anyDuplicated(colnames(priority_matrix)) == 0,
+  
+  correct_gene_selection =
+    setequal(
+      rownames(priority_matrix),
+      comparable_genes
+    ),
+  
+  correct_phenotype_selection =
+    setequal(
+      colnames(priority_matrix),
+      shared_comparable
+    )
+)
+
+print(matrix_checks)
+
+stopifnot(all(matrix_checks))
+```
+
+All ten matrix validation checks passed, in which we have constructed the first complete gene-phenotype matrix. Now we will begin the actual hierarchical clustering.
+
+A complete gene-phenotype matrix was constructed for Grk5, Parpbp, Rhbdl2 and Scx across ten shared parameter identifiers, producing 40 aggregated statistical scores. All ten validation checks passed, confirming matrix completeness, finite and non-negative scores, unique identifiers and correct biological selection. The matrix provides a reproducible reference dataset for initial hierarchical clustering without unsupported missing score imputation.
+
+### Hierarchical Clustering Methodology and Validation
+
+Before calculating distances, we need to investigate the variability of the phenotype columns.
+
+#### Phenotype Variability Assessment
+
+Statistical score variability was assessed across the shared phenotype parameters to identify constant features and determine their contribution to gene profile differentiation.
+
+It matters because constant phenotype scores do not distinguish genes from one another. They contribute nothing to Euclidean distances and can cause problems if we subsequently standardise the matrix. So, we can retain these phenotypes in the descriptive heatmap for transparency whilst considering only variable features for distance calculations. We should also compare standardised and unstandardised scores before committing to a final distance methodology.
+
+```{r}
+phenotype_variability <- data.frame(
+  parameter_id = colnames(priority_matrix),
+  
+  minimum_score = apply(
+    priority_matrix, 2, min
+  ),
+  
+  maximum_score = apply(
+    priority_matrix, 2, max
+  ),
+  
+  mean_score = colMeans(priority_matrix),
+  
+  standard_deviation = apply(
+    priority_matrix, 2, sd
+  )
+)
+
+phenotype_variability$constant_feature <-
+  phenotype_variability$standard_deviation == 0
+
+phenotype_variability <- phenotype_variability |>
+  dplyr::left_join(
+    shared_phenotype_details,
+    by = "parameter_id"
+  )
+
+print(phenotype_variability)
+```
+
+```{r}
+variability_summary <- data.frame(
+  total_phenotypes = ncol(priority_matrix),
+  
+  constant_phenotypes = sum(
+    phenotype_variability$constant_feature
+  ),
+  
+  variable_phenotypes = sum(
+    !phenotype_variability$constant_feature
+  )
+)
+
+print(variability_summary)
+
+stopifnot(
+  variability_summary$constant_phenotypes +
+    variability_summary$variable_phenotypes ==
+    ncol(priority_matrix)
+)
+```
+
+Five of the ten shared phenotypes contribute to statistical differentiation between the four research-priority genes, whilst the remaining five contain constant scores of zero.
+
+Variability assessment identified five constant and five variable phenotype parameters within the research-priority matrix. Red blood cell count exhibited the greatest statistical score variability (SD = 4.1228), whilst Bone Area exhibited the lowest non-zero variability (SD = 0.1129). Constant features were retained for descriptive visualisation but excluded from standardisation and distance calculations.
+
+Differences in phenotype variability support further investigation of standardised and unstandardised clustering approaches.
+
+#### Distance Measure and Standardisation
+
+We now need to determine how many statistical similarity between genes should be calculated.
+
+| Approach | Advantage | Limitation |
+|----|----|----|
+| Unstandardised statistical scores | Preserves absolute differences in statistical evidence. | Highly variable phenotypes may dominate distances. |
+| Standardised statistical scores (Z-scores) | Gives each variable phenotype equal variance before distance calculation. | May amplify small differences in low-variability phenotypes. |
+
+Given that all the scores already use the same transformation, it is preferable to use unstandardised scores as the primary candidate, with standardisation evaluated through sensitivity analysis.
+
+#### Extract Variable Phenotype Features
+
+Constant phenotype parameters were excluded from the distance calculation matrix whilst remaining available within the original descriptive heatmap matrix.
+
+```{r}
+variable_parameter_ids <- phenotype_variability$parameter_id[
+  !phenotype_variability$constant_feature
+]
+
+priority_variable_matrix <- priority_matrix[
+  ,
+  variable_parameter_ids,
+  drop = FALSE
+]
+
+print(round(priority_variable_matrix, 3))
+
+dim(priority_variable_matrix)
+
+stopifnot(
+  nrow(priority_variable_matrix) == 4,
+  ncol(priority_variable_matrix) == 5,
+  all(is.finite(priority_variable_matrix)),
+  all(apply(priority_variable_matrix, 2, sd) > 0)
+)
+```
+
+#### Standardise Variable Phenotype Scores
+
+Variable phenotype scores were standardised using Z-score transformation to evaluate the influence of differences in feature variability on gene profile distances.
+
+```{r}
+priority_scaled_matrix <- scale(
+  priority_variable_matrix
+)
+
+print(round(priority_scaled_matrix, 3))
+
+standardisation_checks <- c(
+  
+  dimensions_preserved =
+    identical(
+      dim(priority_scaled_matrix),
+      dim(priority_variable_matrix)
+    ),
+  
+  all_scores_finite =
+    all(is.finite(priority_scaled_matrix)),
+  
+  approximately_zero_mean =
+    all(
+      abs(colMeans(priority_scaled_matrix)) < 1e-10
+    ),
+  
+  unit_standard_deviation =
+    all(
+      abs(
+        apply(priority_scaled_matrix, 2, sd) - 1
+      ) < 1e-10
+    )
+)
+
+print(standardisation_checks)
+
+stopifnot(all(standardisation_checks))
+```
+
+#### Calculate Euclidean Distances
+
+Pairwise Euclidean distances were calculated using both unstandardised and standardised phenotype scores to assess the influence of feature scaling on gene profile similarity.
+
+```{r}
+priority_raw_distance <- dist(
+  priority_variable_matrix,
+  method = "euclidean"
+)
+
+priority_scaled_distance <- dist(
+  priority_scaled_matrix,
+  method = "euclidean"
+)
+
+print("Unstandardised Euclidean distances")
+print(round(as.matrix(priority_raw_distance), 3))
+
+print("Standardised Euclidean distances")
+print(round(as.matrix(priority_scaled_distance), 3))
+```
+
+#### Distance Matrix Validation
+
+```{r}
+validate_distance <- function(distance_object) {
+  
+  distance_matrix <- as.matrix(distance_object)
+  
+  c(
+    all_distances_finite =
+      all(is.finite(distance_matrix)),
+    
+    non_negative_distances =
+      all(distance_matrix >= 0),
+    
+    symmetric_matrix =
+      isSymmetric(distance_matrix),
+    
+    zero_diagonal =
+      all(diag(distance_matrix) == 0),
+    
+    correct_gene_labels =
+      identical(
+        rownames(distance_matrix),
+        rownames(priority_variable_matrix)
+      )
+  )
+}
+
+raw_distance_checks <- validate_distance(
+  priority_raw_distance
+)
+
+scaled_distance_checks <- validate_distance(
+  priority_scaled_distance
+)
+
+print(raw_distance_checks)
+
+print(scaled_distance_checks)
+
+stopifnot(
+  all(raw_distance_checks),
+  all(scaled_distance_checks)
+)
+```
+
+Five variable phenotype parameters were extracted from the original shared phenotype matrix, producing a complete 4 × 5 matrix containing 20 aggregated statistical scores. Constant phenotype parameters were excluded from distance calculations but retained within the original matrix for descriptive visualisation.
+
+Euclidean distances were successfully calculated using unstandardised and standardised statistical scores. Grk5 and Parpbp represented the closest gene pair under both approaches, although standardisation altered the relative distances between other genes. These findings demonstrate that phenotype scaling influences statistical profile similarity. Unstandardised scores were retained as the primary candidate to preserve absolute differences in statistical evidence, with standardised scores evaluated through sensitivity analysis.
+
+### Hierarchical Clustering
+
+Now we will perform the actual clustering and generate the first dendrogram.
+
+#### Linkage Method Selection
+
+- Ward's minimum variance method with Euclidean distance is the primary clustering approach.
+
+- This is because our reference matrix contains complete numerical profiles and uses Euclidean distance. Its suitability will still be assessed through sensitivity analysis.
+
+#### Perform Hierarchical Clustering
+
+Agglomerative hierarchical clustering was performed using Euclidean distances and Ward's minimum variance linkage method. Both unstandardised and standardised statistical profiles were clustered to investigate the influence of phenotype scaling on hierarchical relationships.
+
+```{r}
+priority_raw_cluster <- hclust(
+  priority_raw_distance,
+  method = "ward.D2"
+)
+
+priority_scaled_cluster <- hclust(
+  priority_scaled_distance,
+  method = "ward.D2"
+)
+
+print(priority_raw_cluster)
+
+print(priority_scaled_cluster)
+```
+
+#### Visualise Hierarchical Relationships
+
+- Dendrograms were generated to visualise hierarchical relationships between research-priority genes and compare clustering patterns obtained using unstandardised and standardised statistical scores.
+
+```{r}
+plot(
+  priority_raw_cluster,
+  main = "Hierarchical Clustering: Unstandardised Scores",
+  xlab = "Research-priority genes",
+  ylab = "Ward linkage height",
+  sub = "",
+  hang = -1,
+  col = "#142B40",
+  lwd = 2
+)
+
+plot(
+  priority_scaled_cluster,
+  main = "Hierarchical Clustering: Standardised Scores",
+  xlab = "Research-priority genes",
+  ylab = "Ward linkage height",
+  sub = "",
+  hang = -1,
+  col = "#237C80",
+  lwd = 2
+)
+```
+
+#### Initial Cluster Assignments
+
+For our initial comparison, we will examine a two-cluster solution. This is exploratory and does not establish that two is the optimal number of clusters.
+
+```{r}
+priority_cluster_assignments <- data.frame(
+  gene_symbol = rownames(priority_matrix),
+  
+  unstandardised_cluster = unname(
+    cutree(priority_raw_cluster, k = 2)[
+      rownames(priority_matrix)
+    ]
+  ),
+  
+  standardised_cluster = unname(
+    cutree(priority_scaled_cluster, k = 2)[
+      rownames(priority_matrix)
+    ]
+  )
+)
+
+print(priority_cluster_assignments)
+```
+
+#### Clustering Validation
+
+```{r}
+clustering_checks <- c(
+  
+  all_genes_retained =
+    setequal(
+      priority_raw_cluster$labels,
+      rownames(priority_matrix)
+    ) &&
+    setequal(
+      priority_scaled_cluster$labels,
+      rownames(priority_matrix)
+    ),
+  
+  expected_merge_count =
+    nrow(priority_raw_cluster$merge) == 3 &&
+    nrow(priority_scaled_cluster$merge) == 3,
+  
+  finite_merge_heights =
+    all(is.finite(priority_raw_cluster$height)) &&
+    all(is.finite(priority_scaled_cluster$height)),
+  
+  expected_cluster_count =
+    dplyr::n_distinct(
+      priority_cluster_assignments$unstandardised_cluster
+    ) == 2 &&
+    dplyr::n_distinct(
+      priority_cluster_assignments$standardised_cluster
+    ) == 2,
+  
+  no_missing_assignments =
+    !anyNA(priority_cluster_assignments)
+)
+
+print(clustering_checks)
+
+stopifnot(all(clustering_checks))
+```
+
+The dendograms reveal important findings regarding the influence of standardisation on cluster membership.
+
+**Key Findings**
+
+| Finding | Interpretation |
+|----|----|
+| Grk5 and Parpbp cluster together under both approaches. | Their relative statistical profile similarity is consistent across both scaling approaches. |
+| Rhbdl2 forms an independent cluster using unstandardised scores. | Its high red blood cell count score likely contributes substantially to its separation. |
+| Scx forms an independent cluster using standardised scores. | Equalising phenotype variance changes the relative contributions of individual parameters. |
+| Cluster membership changes following standardisation. | Clustering is sensitive to feature scaling and should not be interpreted as an absolute biological classification. |
+| All five validation checks passed. | Confirms computational consistency and preservation of the four eligible genes. |
+
+Hierarchical clustering using Euclidean distance and Ward.D2 linkage successfully identified statistical relationships between the four comparable research-priority genes. Grk5 and Parpbp consistently clustered together under both standardised and unstandardised approaches. Rhbdl2 formed an independent cluster using unstandardised scores, whilst Scx formed an independent cluster following standardisation. These differences demonstrate the influence of feature scaling on hierarchical relationships. All computational validation checks passed.
+
+#### Aggregation Sensitivity Analysis
+
+- This is the final methodological investigation before creating the interactive heatmap.
+
+- We previously agreed to compare hierarchical median aggregation against direct median and maximum-score aggregation to determine whether the aggregation choice influences clustering.
+
+#### Calculate Alternative Aggregated Scores
+
+Alternative gene-level statistical scores were calculated using direct median and maximum-score aggregation to evaluate the sensitivity of clustering results to the selected aggregation methodology.
+
+```{r}
+alternative_scores <- clustering_eligible |>
+  dplyr::group_by(
+    gene_accession_id,
+    parameter_id
+  ) |>
+  dplyr::summarise(
+    direct_median = median(score),
+    maximum_score = max(score),
+    .groups = "drop"
+  )
+
+sensitivity_scores <- gene_level_scores |>
+  dplyr::left_join(
+    alternative_scores,
+    by = c(
+      "gene_accession_id",
+      "parameter_id"
+    )
+  )
+
+head(sensitivity_scores, 10)
+```
+
+#### Quantify Differences Between Aggregation Methods
+
+Differences between hierarchical median aggregation and alternative methods were quantified across the complete eligible dataset and the research-priority reference matrix.
+
+```{r}
+compare_aggregation <- function(data) {
+  
+  data.frame(
+    combinations = nrow(data),
+    
+    different_direct_median = sum(
+      abs(
+        data$aggregated_score -
+          data$direct_median
+      ) > 1e-10
+    ),
+    
+    different_maximum = sum(
+      abs(
+        data$aggregated_score -
+          data$maximum_score
+      ) > 1e-10
+    )
+  )
+}
+
+priority_sensitivity <- sensitivity_scores |>
+  dplyr::filter(
+    gene_symbol %in% comparable_genes,
+    parameter_id %in% shared_comparable
+  )
+
+aggregation_sensitivity_summary <- rbind(
+  cbind(
+    dataset = "Full eligible dataset",
+    compare_aggregation(sensitivity_scores)
+  ),
+  cbind(
+    dataset = "Research-priority reference matrix",
+    compare_aggregation(priority_sensitivity)
+  )
+)
+
+print(aggregation_sensitivity_summary)
+```
+
+#### Validate Alternative Aggregation
+
+```{r}
+sensitivity_checks <- c(
+  
+  combinations_preserved =
+    nrow(sensitivity_scores) ==
+    nrow(gene_level_scores),
+  
+  no_missing_alternative_scores =
+    !anyNA(sensitivity_scores$direct_median) &&
+    !anyNA(sensitivity_scores$maximum_score),
+  
+  finite_alternative_scores =
+    all(is.finite(sensitivity_scores$direct_median)) &&
+    all(is.finite(sensitivity_scores$maximum_score)),
+  
+  maximum_score_bound =
+    all(
+      sensitivity_scores$aggregated_score <=
+        sensitivity_scores$maximum_score + 1e-10
+    ),
+  
+  complete_reference_matrix =
+    nrow(priority_sensitivity) == 40
+)
+
+print(sensitivity_checks)
+
+stopifnot(all(sensitivity_checks))
+```
+
+| Finding | Interpretation |
+|----|----|
+| Direct median differs in 200 combinations (0.78%). | Hierarchical aggregation affects a small proportion of gene-level scores. |
+| Maximum score differs in 512 combinations (2.01%). | Selecting the strongest statistical score produces more differences than direct median aggregation. |
+| All 40 reference matrix scores agree across methods. | Reference clustering is insensitive to the three evaluated aggregation methods within numerical tolerance. |
+| All five validation checks passed. | Confirms completeness and numerical consistency of alternative aggregated scores. |
+| Wider dataset contains aggregation differences. | Robustness of clustering across other phenotype selections cannot yet be assumed. |
+
+Sensitivity analysis identified differences from hierarchical median aggregation in 200 gene-phenotype combinations using direct median aggregation and 512 using maximum-score aggregation. All three methods produced equivalent scores within the 40-cell research-priority matrix. Hierarchical median aggregation was retained as the primary methodology to account for unequal knockout model representation and repeated observations.
+
+### Interactive Heatmap Development
+
+We will use the existing Plotly package to maintain consistency with Visualisations 1 and 2 and avoid introducing unnecessary dependencies.
+
+#### Prepare the Clustered Heatmap Matrix
+
+The complete research-priority matrix was reordered according to the hierarchical clustering dendogram. All ten shared phenotype parameters were retained for descriptive visualisation, including the five constant features.
+
+```{r}
+clustered_gene_order <- priority_raw_cluster$labels[
+  priority_raw_cluster$order
+]
+
+clustered_priority_matrix <- priority_matrix[
+  clustered_gene_order,
+  ,
+  drop = FALSE
+]
+
+print(clustered_gene_order)
+
+print(round(clustered_priority_matrix, 3))
+```
+
+#### Generate the Interactive Heatmap
+
+An interactive heatmap was developed using Plotly to visualise hierarchical relationships between genes and their aggregated statistical scores across shared phenotype parameters.
+
+```{r}
+heatmap_phenotype_names <-
+  shared_phenotype_details$parameter_name[
+    match(
+      colnames(clustered_priority_matrix),
+      shared_phenotype_details$parameter_id
+    )
+  ]
+
+heatmap_tooltips <- matrix(
+  "",
+  nrow = nrow(clustered_priority_matrix),
+  ncol = ncol(clustered_priority_matrix)
+)
+
+for (i in seq_len(nrow(clustered_priority_matrix))) {
+  
+  for (j in seq_len(ncol(clustered_priority_matrix))) {
+    
+    heatmap_tooltips[i, j] <- paste0(
+      "Gene: ", rownames(clustered_priority_matrix)[i],
+      "<br>Phenotype: ", heatmap_phenotype_names[j],
+      "<br>Parameter ID: ", colnames(clustered_priority_matrix)[j],
+      "<br>Aggregated score: ",
+      round(clustered_priority_matrix[i, j], 4)
+    )
+  }
+}
+
+priority_heatmap <- plotly::plot_ly(
+  x = colnames(clustered_priority_matrix),
+  y = rownames(clustered_priority_matrix),
+  z = clustered_priority_matrix,
+  text = heatmap_tooltips,
+  type = "heatmap",
+  hoverinfo = "text",
+  zmin = 0,
+  colorscale = list(
+    c(0, "#F2F4F7"),
+    c(0.25, "#C5DFDF"),
+    c(0.50, "#83BABC"),
+    c(0.75, "#237C80"),
+    c(1, "#142B40")
+  ),
+  colorbar = list(
+    title = "Aggregated score"
+  ),
+  xgap = 2,
+  ygap = 2
+) |>
+  plotly::layout(
+    title = "Research-Priority Gene Clustering",
+    paper_bgcolor = "#FFFFFF",
+    plot_bgcolor = "#FFFFFF",
+    font = list(
+      family = "Arial, sans-serif",
+      color = "#142B40"
+    ),
+    xaxis = list(
+      title = "Phenotype parameters",
+      tickmode = "array",
+      tickvals = colnames(clustered_priority_matrix),
+      ticktext = heatmap_phenotype_names,
+      tickangle = -45,
+      automargin = TRUE
+    ),
+    yaxis = list(
+      title = "Genes",
+      categoryorder = "array",
+      categoryarray = rownames(clustered_priority_matrix),
+      autorange = "reversed",
+      automargin = TRUE
+    ),
+    hoverlabel = list(
+      bgcolor = "#142B40",
+      font = list(
+        color = "#FFFFFF",
+        size = 12
+      )
+    )
+  ) |>
+  plotly::config(
+    displaylogo = FALSE
+  )
+
+priority_heatmap
+```
+
+The interactive heatmap successfully displayed 40 aggregated statistical scores across four research-priority genes and ten shared phenotype parameters. Gene ordering followed the unstandardised hierarchical clustering dendogram, with consistent phenotype parameters retained for descriptive visualisation.
+
+The colour scale highlighted differences in statistical evidence, particularly the elevated red blood cell count score for Rhbdl2 and albumin score for Scx.
+
+#### Heatmap Refinement
+
+- The initial heatmap was refined to improvie visual interpretation of hierarchical relationshps statistical score variation and cluster membership.
+
+- A row dendogram, cluster annotations, concise phenotype labels and enhanced interactive tooltips were incorporated whilst preserving the validated statistical scores and clustering methodology.
+
+#### Prepare Refined Heatmap Data
+
+The clustered gene order, cluster assignments and phenotype metadata were aligned with the validated statistical score matrix. Variable phenotype parameters were selected for the refined heatmap to improve visual clarity.
+
+```{r}
+refined_heatmap_matrix <- priority_variable_matrix[
+  clustered_gene_order,
+  ,
+  drop = FALSE
+]
+
+refined_phenotype_names <- shared_phenotype_details$parameter_name[
+  match(
+    colnames(refined_heatmap_matrix),
+    shared_phenotype_details$parameter_id
+  )
+]
+
+refined_cluster_assignments <- cutree(
+  priority_raw_cluster,
+  k = 2
+)[rownames(refined_heatmap_matrix)]
+
+refined_gene_labels <- paste0(
+  rownames(refined_heatmap_matrix),
+  " | Cluster ",
+  refined_cluster_assignments
+)
+
+print(refined_cluster_assignments)
+
+print(round(refined_heatmap_matrix, 3))
+```
+
+#### Prepare Interactive Tooltips
+
+Interactive tooltips were expanded to provide gene identifiers, phenotype information, aggregated statistical scores, cluster membership and the number of contributing analysis records.
+
+```{r}
+refined_tooltips <- matrix(
+  "",
+  nrow = nrow(refined_heatmap_matrix),
+  ncol = ncol(refined_heatmap_matrix)
+)
+
+for (i in seq_len(nrow(refined_heatmap_matrix))) {
+  
+  for (j in seq_len(ncol(refined_heatmap_matrix))) {
+    
+    gene <- rownames(refined_heatmap_matrix)[i]
+    parameter <- colnames(refined_heatmap_matrix)[j]
+    
+    record <- priority_clustering_scores[
+      priority_clustering_scores$gene_symbol == gene &
+        priority_clustering_scores$parameter_id == parameter,
+      ,
+      drop = FALSE
+    ]
+    
+    stopifnot(nrow(record) == 1)
+    
+    refined_tooltips[i, j] <- paste0(
+      "Gene: ", gene,
+      "<br>Gene accession ID: ", record$gene_accession_id,
+      "<br>Cluster: ", refined_cluster_assignments[i],
+      "<br>Phenotype: ", record$parameter_name,
+      "<br>Parameter ID: ", parameter,
+      "<br>Aggregated score: ",
+      round(refined_heatmap_matrix[i, j], 4),
+      "<br>Knockout models: ", record$knockout_models,
+      "<br>Analysis records: ", record$analysis_records
+    )
+  }
+}
+```
+
+#### Construct the Row Dendrogram
+
+Dendrogram coordinates were extracted directly from the validated hierarchical clustering object to preserve the original gene ordering and Ward linkage heights. This avoids introducing an additional package for dendrogram construction.
+
+```{r}
+gene_positions <- setNames(
+  seq_len(nrow(refined_heatmap_matrix)),
+  rownames(refined_heatmap_matrix)
+)
+
+get_dendrogram_coordinates <- function(tree, positions) {
+  
+  segments <- list()
+  
+  traverse <- function(node) {
+    
+    if (is.leaf(node)) {
+      return(list(
+        x = 0,
+        y = unname(positions[attr(node, "label")])
+      ))
+    }
+    
+    children <- lapply(node, traverse)
+    
+    parent_x <- attr(node, "height")
+    
+    child_y <- vapply(
+      children,
+      function(child) child$y,
+      numeric(1)
+    )
+    
+    parent_y <- mean(child_y)
+    
+    for (child in children) {
+      
+      segments[[length(segments) + 1]] <<- data.frame(
+        x = child$x,
+        y = child$y,
+        xend = parent_x,
+        yend = child$y
+      )
+    }
+    
+    segments[[length(segments) + 1]] <<- data.frame(
+      x = parent_x,
+      y = min(child_y),
+      xend = parent_x,
+      yend = max(child_y)
+    )
+    
+    list(x = parent_x, y = parent_y)
+  }
+  
+  traverse(tree)
+  
+  do.call(rbind, segments)
+}
+
+dendrogram_coordinates <- get_dendrogram_coordinates(
+  as.dendrogram(priority_raw_cluster),
+  gene_positions
+)
+
+print(dendrogram_coordinates)
+```
+
+#### Generate the Refined Clustered Heatmap
+
+The refined interactive heatmap combines hierarchical gene relationships, cluster-specific annotations and aggregated phenotype scores within a unified graphical layout. A continuous, non-uniform colour scale improves differentiation between lower statistical scores without transforming the underlying data.
+
+```{r}
+# Define gene positions and cluster colours
+gene_y <- seq_len(nrow(refined_heatmap_matrix))
+
+cluster_colours <- c(
+  "1" = "#237C80",
+  "2" = "#C28B52"
+)
+
+# Construct the row dendrogram
+dendrogram_plot <- plotly::plot_ly()
+
+for (i in seq_len(nrow(dendrogram_coordinates))) {
+  
+  segment <- dendrogram_coordinates[i, ]
+  
+  dendrogram_plot <- dendrogram_plot |>
+    plotly::add_segments(
+      x = segment$x,
+      y = segment$y,
+      xend = segment$xend,
+      yend = segment$yend,
+      line = list(
+        color = "#64748B",
+        width = 1.5
+      ),
+      hoverinfo = "skip",
+      showlegend = FALSE
+    )
+}
+
+dendrogram_plot <- dendrogram_plot |>
+  plotly::layout(
+    xaxis = list(
+      autorange = "reversed",
+      visible = FALSE
+    ),
+    yaxis = list(
+      visible = FALSE,
+      range = c(0.5, length(gene_y) + 0.5)
+    )
+  )
+
+# Construct the cluster membership indicator
+cluster_plot <- plotly::plot_ly(
+  x = rep(1, length(gene_y)),
+  y = gene_y,
+  type = "scatter",
+  mode = "markers",
+  marker = list(
+    symbol = "square",
+    size = 14,
+    color = unname(
+      cluster_colours[
+        as.character(refined_cluster_assignments)
+      ]
+    )
+  ),
+  text = refined_gene_labels,
+  hoverinfo = "text",
+  showlegend = FALSE
+) |>
+  plotly::layout(
+    xaxis = list(visible = FALSE),
+    yaxis = list(
+      visible = FALSE,
+      range = c(0.5, length(gene_y) + 0.5)
+    )
+  )
+
+# Construct the statistical score heatmap
+score_heatmap <- plotly::plot_ly(
+  x = colnames(refined_heatmap_matrix),
+  y = gene_y,
+  z = refined_heatmap_matrix,
+  text = refined_tooltips,
+  type = "heatmap",
+  hoverinfo = "text",
+  zmin = 0,
+  colorscale = list(
+    c(0, "#F2F4F7"),
+    c(0.10, "#D5E9E9"),
+    c(0.30, "#94C8CA"),
+    c(0.60, "#237C80"),
+    c(1, "#142B40")
+  ),
+  colorbar = list(
+    title = "Aggregated −log10(p)"
+  ),
+  showscale = TRUE
+) |>
+  plotly::layout(
+    xaxis = list(
+      tickmode = "array",
+      tickvals = colnames(refined_heatmap_matrix),
+      ticktext = refined_phenotype_names,
+      tickangle = -45,
+      automargin = TRUE
+    ),
+    yaxis = list(
+      tickmode = "array",
+      tickvals = gene_y,
+      ticktext = refined_gene_labels,
+      range = c(0.5, length(gene_y) + 0.5),
+      side = "right"
+    )
+  )
+
+# Combine the three graphical components
+refined_priority_heatmap <- plotly::subplot(
+  dendrogram_plot,
+  cluster_plot,
+  score_heatmap,
+  nrows = 1,
+  widths = c(0.20, 0.05, 0.75),
+  margin = 0.015,
+  shareY = FALSE
+) |>
+  plotly::layout(
+    height = 700,
+    paper_bgcolor = "#FFFFFF",
+    plot_bgcolor = "#FFFFFF",
+    showlegend = FALSE,
+    margin = list(
+      l = 30,
+      r = 160,
+      t = 90,
+      b = 150
+    ),
+    font = list(
+      family = "Arial, sans-serif",
+      color = "#142B40"
+    ),
+    annotations = list(
+      list(
+        x = 0.30,
+        y = -0.35,
+        xref = "paper",
+        yref = "paper",
+        text = "■ Cluster 1",
+        font = list(
+          color = "#237C80",
+          size = 13
+        ),
+        showarrow = FALSE
+      ),
+      list(
+        x = 0.55,
+        y = -0.35,
+        xref = "paper",
+        yref = "paper",
+        text = "■ Cluster 2",
+        font = list(
+          color = "#C28B52",
+          size = 13
+        ),
+        showarrow = FALSE
+      )
+    )
+  )
+
+refined_priority_heatmap
+
+```
+
+#### Final Heatmap Layout Adjustment
+
+```{r}
+refined_priority_heatmap <- plotly::plotly_build(
+  refined_priority_heatmap
+)
+
+# Identify the heatmap trace
+
+heatmap_trace <- which(
+  vapply(
+    refined_priority_heatmap$x$data,
+    function(trace) identical(trace$type, "heatmap"),
+    logical(1)
+  )
+)
+
+stopifnot(length(heatmap_trace) == 1)
+
+# Position the colour scale
+
+refined_priority_heatmap$x$data[[heatmap_trace]]$colorbar <-
+  list(
+    x = 1.15,
+    y = 0.5,
+    xref = "paper",
+    yref = "paper",
+    xanchor = "left",
+    yanchor = "middle",
+    len = 0.85,
+    lenmode = "fraction",
+    thickness = 12,
+    title = list(
+      text = "Score",
+      side = "top"
+    ),
+    tickfont = list(size = 11)
+  )
+
+# Shorten phenotype labels
+
+compact_labels <- c(
+  "Albumin",
+  "Bone mineral<br>content",
+  "Bone area",
+  "Synechia",
+  "Red blood<br>cell count"
+)
+
+# Include cluster membership in gene labels
+
+compact_gene_labels <- paste0(
+  rownames(refined_heatmap_matrix),
+  " (C",
+  refined_cluster_assignments,
+  ")"
+)
+
+# Update the heatmap axes directly
+
+refined_priority_heatmap$x$layout$xaxis3$ticktext <-
+  compact_labels
+
+refined_priority_heatmap$x$layout$xaxis3$title <-
+  list(text = "")
+
+refined_priority_heatmap$x$layout$yaxis3$ticktext <-
+  compact_gene_labels
+
+# Remove previous legend annotations
+
+refined_priority_heatmap$x$layout$annotations <- NULL
+
+# Final layout
+
+refined_priority_heatmap <- refined_priority_heatmap |>
+  plotly::layout(
+    height = 400,
+    autosize = TRUE,
+    margin = list(
+      l = 20,
+      r = 180,
+      t = 75,
+      b = 75
+    ),
+    font = list(
+      family = "Arial, sans-serif",
+      size = 11,
+      color = "#142B40"
+    )
+  )
+
+refined_priority_heatmap
+```
+
+The interactive clustered heatmap was successfully refined through row dendrogram integration, colour-coded cluster annotations, concise phenotype labels and improved colour scale positioning. The final reference layout improves readability and interpretation whilst preserving the. validated statistical scores, hierarchical relationships and cluster assignments.
+
+#### Refinement Validation
+
+```{r}
+refinement_checks <- c(
+  
+  expected_dimensions =
+    identical(
+      dim(refined_heatmap_matrix),
+      c(4L, 5L)
+    ),
+  
+  gene_order_preserved =
+    identical(
+      rownames(refined_heatmap_matrix),
+      clustered_gene_order
+    ),
+  
+  original_scores_preserved =
+    identical(
+      refined_heatmap_matrix,
+      priority_variable_matrix[
+        clustered_gene_order,
+        ,
+        drop = FALSE
+      ]
+    ),
+  
+  tooltip_dimensions_correct =
+    identical(
+      dim(refined_tooltips),
+      dim(refined_heatmap_matrix)
+    ),
+  
+  all_tooltips_populated =
+    all(nzchar(refined_tooltips)),
+  
+  cluster_assignments_complete =
+    !anyNA(refined_cluster_assignments),
+  
+  dendrogram_coordinates_finite =
+    all(is.finite(as.matrix(dendrogram_coordinates)))
+)
+
+print(refinement_checks)
+
+stopifnot(all(refinement_checks))
+```
+
+### Dynamic Biological Selection
+
+Currently, the heatmap works with the four comparable research-priority genes and their shared phenotypes. We now need to make it flexible enough for researchers to investigate other gene-phenotype profiles.
+
+#### Selection Functionality and Design
+
+Dynamic biological selection was introduced to support flexible gene clustering across user-selected phenotype parameters. Gene eligibility is determined by complete statistical score availability across the selected phenotypes, enabling comparable analysis without artificial missing score imputation.
+
+#### Develop Dynamic Gene Eligibility Function
+
+A dynamic elgibility function was developed to identify genes containing finite aggregated statistical scores across all selected parameter identifiers, ensuring that clustering comparisons are based on complete shared statistical profiles.
+
+```{r}
+get_comparable_genes <- function(
+    data,
+    selected_parameters,
+    selected_gene_ids = NULL
+) {
+  
+  selected_parameters <- unique(selected_parameters)
+  
+  stopifnot(
+    length(selected_parameters) >= 2,
+    all(selected_parameters %in% data$parameter_id)
+  )
+  
+  selected_data <- data |>
+    dplyr::filter(
+      parameter_id %in% selected_parameters,
+      is.finite(aggregated_score)
+    )
+  
+  if (!is.null(selected_gene_ids)) {
+    
+    selected_data <- selected_data |>
+      dplyr::filter(
+        gene_accession_id %in% selected_gene_ids
+      )
+  }
+  
+  comparable <- selected_data |>
+    dplyr::group_by(
+      gene_accession_id,
+      gene_symbol
+    ) |>
+    dplyr::summarise(
+      available_phenotypes =
+        dplyr::n_distinct(parameter_id),
+      .groups = "drop"
+    ) |>
+    dplyr::filter(
+      available_phenotypes ==
+        length(selected_parameters)
+    ) |>
+    dplyr::arrange(
+      gene_symbol,
+      gene_accession_id
+    )
+  
+  comparable
+}
+```
+
+#### Test Research-Priority Selection
+
+We will confirm that the new dynamic function produces the four-gene reference comparison.
+
+```{r}
+dynamic_priority_genes <- get_comparable_genes(
+  data = gene_level_scores,
+  selected_parameters = shared_comparable,
+  selected_gene_ids =
+    priority_gene_coverage$gene_accession_id
+)
+
+print(dynamic_priority_genes)
+
+stopifnot(
+  nrow(dynamic_priority_genes) == 4,
+  setequal(
+    dynamic_priority_genes$gene_symbol,
+    comparable_genes
+  ),
+  all(
+    dynamic_priority_genes$available_phenotypes == 10
+  )
+)
+```
+
+#### Test Unrestricted Gene Selection
+
+We need to see how many genes across the wider dataset have complete statistical profiles for the same ten phenotypes.
+
+```{r}
+dynamic_all_genes <- get_comparable_genes(
+  data = gene_level_scores,
+  selected_parameters = shared_comparable
+)
+
+print(dynamic_all_genes)
+
+nrow(dynamic_all_genes)
+
+stopifnot(
+  all(
+    dynamic_all_genes$available_phenotypes == 10
+  ),
+  all(
+    dynamic_priority_genes$gene_accession_id %in%
+      dynamic_all_genes$gene_accession_id
+  )
+)
+```
+
+#### Test Alternative Phenotype Selection
+
+We need to test a different selection of three well-represented phenotypes to demonstrate that the function is not restricted to our original reference matrix.
+
+```{r}
+alternative_parameters <- c(
+  "IMPC_EYE_012_001",
+  "IMPC_EYE_015_001",
+  "IMPC_EYE_011_001"
+)
+
+alternative_comparable_genes <- get_comparable_genes(
+  data = gene_level_scores,
+  selected_parameters = alternative_parameters
+)
+
+print(alternative_comparable_genes)
+
+nrow(alternative_comparable_genes)
+
+stopifnot(
+  all(
+    alternative_comparable_genes$available_phenotypes == 3
+  )
+)
+```
+
+These parameters represent Pupil Shape, Iris Pigmentation and Pupil Position. They were selected as a representative test because of their relatively extensive individual gene coverage. The function establishes coverage eligibility; it does not yet guarantee sufficient score variability for clustering. This will be handled in the next stage.
+
+Dynamic eligibility assessment successfully reproduced the four-gene research-priority reference subset and identified seven eligible genes when unrestricted selection was applied to the same ten phenotypes. Alternative selection of three phenotype parameters identified five eligible genes, demonstrating that clustering eligibility responds dynamically to biological selection. These findings support flexible comparative analysis without artificial missing score imputation.
+
+#### Dynamic Gene Eligibility Reporting
+
+A reusable eligibility reporting function was developed to quantify available and unavailable phenotype scores for each gene within the selected panel, providing transparent justification for clustering inclusion and exclusion.
+
+```{r}
+get_gene_eligibility_report <- function(
+    data,
+    selected_parameters,
+    gene_panel
+) {
+  
+  selected_parameters <- unique(selected_parameters)
+  
+  stopifnot(
+    length(selected_parameters) >= 2,
+    all(selected_parameters %in% data$parameter_id)
+  )
+  
+  available_scores <- data |>
+    dplyr::filter(
+      parameter_id %in% selected_parameters,
+      is.finite(aggregated_score)
+    ) |>
+    dplyr::group_by(gene_accession_id) |>
+    dplyr::summarise(
+      available_phenotypes =
+        dplyr::n_distinct(parameter_id),
+      .groups = "drop"
+    )
+  
+  gene_panel |>
+    dplyr::distinct(
+      gene_accession_id,
+      gene_symbol
+    ) |>
+    dplyr::left_join(
+      available_scores,
+      by = "gene_accession_id"
+    ) |>
+    dplyr::mutate(
+      available_phenotypes = dplyr::coalesce(
+        available_phenotypes, 0L
+      ),
+      
+      required_phenotypes =
+        length(selected_parameters),
+      
+      unavailable_phenotypes =
+        required_phenotypes - available_phenotypes,
+      
+      coverage_percentage = round(
+        available_phenotypes /
+          required_phenotypes * 100, 2
+      ),
+      
+      eligibility = ifelse(
+        unavailable_phenotypes == 0,
+        "Eligible",
+        "Insufficient coverage"
+      )
+    ) |>
+    dplyr::arrange(gene_symbol)
+}
+```
+
+```{r}
+priority_eligibility_report <- get_gene_eligibility_report(
+  data = gene_level_scores,
+  selected_parameters = shared_comparable,
+  gene_panel = priority_gene_coverage
+)
+
+print(priority_eligibility_report)
+```
+
+```{r}
+eligibility_report_checks <- c(
+  
+  all_priority_genes_reported =
+    nrow(priority_eligibility_report) == 5,
+  
+  expected_eligible_genes =
+    sum(
+      priority_eligibility_report$eligibility ==
+        "Eligible"
+    ) == 4,
+  
+  expected_excluded_genes =
+    sum(
+      priority_eligibility_report$eligibility ==
+        "Insufficient coverage"
+    ) == 1,
+  
+  coverage_accounted_for =
+    all(
+      priority_eligibility_report$available_phenotypes +
+        priority_eligibility_report$unavailable_phenotypes ==
+        priority_eligibility_report$required_phenotypes
+    ),
+  
+  eligible_genes_match =
+    setequal(
+      priority_eligibility_report$gene_accession_id[
+        priority_eligibility_report$eligibility == "Eligible"
+      ],
+      dynamic_priority_genes$gene_accession_id
+    )
+)
+
+print(eligibility_report_checks)
+
+stopifnot(all(eligibility_report_checks))
+```
+
+Dynamic eligibility reporting successfully accounted for all five research-priority genes, identifying four with complete statistical profiles across the ten selected phenotypes. Muc5ac was classified as having insufficient coverage for the current coomparison whilst remaining within the designated research-priority panel. All five validation checks passed, supporting transparent and reproducible reporting of clustering eligibility.
+
+### Generalised Clustering Function
+
+- We need to develop the final analytical function before Shiny integration.
+
+- Instead of manually constructing a matrix and performing clustering each time, we will combine these operations into one reusable function, allowing the dashboard to automatically recalculate clusters wherever the researcher changes their biological selection.
+
+#### Develop Dynamic Clustering Function
+
+A generalised clustering function was developed to integrate gene eligibility assessment, matrix construction, constant feature identification, optional standardisation, Euclidean distance calculation and Ward.D2 hierarchical clustering. Analytical safeguards were incorporated to prevent clustering when insufficient comparable genes or variable phenotype features are available.
+
+```{r}
+run_gene_clustering <- function(
+    data,
+    selected_parameters,
+    selected_gene_ids = NULL,
+    standardise = FALSE,
+    k = 2
+) {
+  
+  selected_parameters <- sort(unique(selected_parameters))
+  
+  # Identify comparable genes
+  
+  eligible_genes <- get_comparable_genes(
+    data,
+    selected_parameters,
+    selected_gene_ids
+  )
+  
+  if (nrow(eligible_genes) < 2) {
+    stop("Insufficient comparable genes for clustering.")
+  }
+  
+  # Extract eligible statistical scores
+  
+  selected_scores <- data |>
+    dplyr::filter(
+      gene_accession_id %in%
+        eligible_genes$gene_accession_id,
+      parameter_id %in% selected_parameters
+    )
+  
+  # Construct gene–phenotype matrix
+  
+  matrix_data <- selected_scores |>
+    dplyr::select(
+      gene_accession_id,
+      parameter_id,
+      aggregated_score
+    ) |>
+    tidyr::pivot_wider(
+      names_from = parameter_id,
+      values_from = aggregated_score
+    ) |>
+    dplyr::arrange(gene_accession_id)
+  
+  full_matrix <- as.matrix(matrix_data[, -1])
+  
+  rownames(full_matrix) <-
+    matrix_data$gene_accession_id
+  
+  full_matrix <- full_matrix[
+    ,
+    selected_parameters,
+    drop = FALSE
+  ]
+  
+  stopifnot(
+    !anyNA(full_matrix),
+    all(is.finite(full_matrix)),
+    all(full_matrix >= 0)
+  )
+  
+  # Identify variable phenotype features
+  
+  variable_features <- apply(
+    full_matrix, 2, sd
+  ) > 0
+  
+  if (sum(variable_features) < 2) {
+    stop(
+      "Insufficient variable phenotypes for multi-phenotype clustering."
+    )
+  }
+  
+  clustering_matrix <- full_matrix[
+    ,
+    variable_features,
+    drop = FALSE
+  ]
+  
+  # Optional standardisation
+  
+  if (standardise) {
+    clustering_matrix <- scale(clustering_matrix)
+  }
+  
+  # Calculate distances
+  
+  distance_object <- dist(
+    clustering_matrix,
+    method = "euclidean"
+  )
+  
+  # Hierarchical clustering
+  
+  cluster_object <- hclust(
+    distance_object,
+    method = "ward.D2"
+  )
+  
+  # Validate requested cluster count
+  
+  stopifnot(
+    length(k) == 1,
+    is.finite(k),
+    k == as.integer(k),
+    k >= 2,
+    k <= nrow(full_matrix)
+  )
+  
+  # Generate cluster assignments
+  
+  assignments <- cutree(
+    cluster_object,
+    k = k
+  )
+  
+  cluster_table <- eligible_genes |>
+    dplyr::mutate(
+      cluster = unname(
+        assignments[gene_accession_id]
+      )
+    )
+  
+  # Return analytical outputs
+  
+  list(
+    eligible_genes = eligible_genes,
+    selected_scores = selected_scores,
+    full_matrix = full_matrix,
+    clustering_matrix = clustering_matrix,
+    variable_parameters =
+      colnames(full_matrix)[variable_features],
+    constant_parameters =
+      colnames(full_matrix)[!variable_features],
+    distance = distance_object,
+    clustering = cluster_object,
+    assignments = cluster_table,
+    standardised = standardise,
+    k = k
+  )
+}
+```
+
+Gene accession identifiers were used internally rather than gene symbols to ensure reliable biological identification. The requirement for at least two variable phenotype is a conservative design decision to support multi-phenotype comparisons.
+
+#### Test Research-Priority Clustering
+
+```{r}
+dynamic_priority_result <- run_gene_clustering(
+  data = gene_level_scores,
+  selected_parameters = shared_comparable,
+  selected_gene_ids =
+    priority_gene_coverage$gene_accession_id,
+  standardise = FALSE,
+  k = 2
+)
+
+print(dynamic_priority_result$assignments)
+
+dim(dynamic_priority_result$full_matrix)
+
+dim(dynamic_priority_result$clustering_matrix)
+```
+
+#### Test Unrestricted Clustering
+
+```{r}
+dynamic_all_result <- run_gene_clustering(
+  data = gene_level_scores,
+  selected_parameters = shared_comparable,
+  standardise = FALSE,
+  k = 2
+)
+
+print(dynamic_all_result$assignments)
+
+dim(dynamic_all_result$full_matrix)
+
+dim(dynamic_all_result$clustering_matrix)
+```
+
+The generalised clustering function successfully reproduced the research-priority reference results and extended clustering to seven eligible genes in unrestricted mode. Variable phenotype coverage increased from five to seven parameters following expansion of the gene population.
+
+Rhbdl2 remained independently clustered under both comparisons, demonstrating consistency within the evaluated selections. These results support dynamic, coverage-aware hierarchical clustering.
+
+#### Validate Generalised Clustering
+
+The generalised clustering function was validated against the reference implementation to assess numerical consistency, cluster membership preservation and appropriate handling of analytical constraints.
+
+```{r}
+# Align dynamic matrix with the reference matrix
+
+reference_ids <- priority_gene_coverage$gene_accession_id[
+  match(
+    rownames(priority_matrix),
+    priority_gene_coverage$gene_symbol
+  )
+]
+
+dynamic_reference_matrix <-
+  dynamic_priority_result$full_matrix[
+    reference_ids,
+    colnames(priority_matrix),
+    drop = FALSE
+  ]
+
+rownames(dynamic_reference_matrix) <-
+  rownames(priority_matrix)
+
+# Compare cluster membership independently of cluster numbers
+
+reference_membership <- cutree(
+  priority_raw_cluster,
+  k = 2
+)[rownames(priority_matrix)]
+
+dynamic_membership <- cutree(
+  dynamic_priority_result$clustering,
+  k = 2
+)[reference_ids]
+
+# Validation checks
+
+dynamic_clustering_checks <- c(
+  
+  reference_scores_preserved =
+    isTRUE(all.equal(
+      priority_matrix,
+      dynamic_reference_matrix,
+      tolerance = 1e-10
+    )),
+  
+  reference_clusters_preserved =
+    all(
+      outer(reference_membership,
+            reference_membership, "==") ==
+        outer(dynamic_membership,
+              dynamic_membership, "==")
+    ),
+  
+  unrestricted_matrix_complete =
+    all(is.finite(dynamic_all_result$full_matrix)),
+  
+  unrestricted_gene_count_correct =
+    nrow(dynamic_all_result$full_matrix) ==
+    nrow(dynamic_all_genes),
+  
+  unrestricted_cluster_count_correct =
+    dplyr::n_distinct(
+      dynamic_all_result$assignments$cluster
+    ) == 2,
+  
+  all_priority_genes_in_unrestricted_result =
+    all(
+      dynamic_priority_result$eligible_genes$gene_accession_id %in%
+        dynamic_all_result$eligible_genes$gene_accession_id
+    )
+)
+
+print(dynamic_clustering_checks)
+
+stopifnot(all(dynamic_clustering_checks))
+```
+
+#### Validate Analytical Safeguards
+
+```{r}
+safeguard_checks <- c(
+  
+  single_phenotype_rejected =
+    inherits(
+      try(
+        run_gene_clustering(
+          gene_level_scores,
+          shared_comparable[1]
+        ),
+        silent = TRUE
+      ),
+      "try-error"
+    ),
+  
+  insufficient_genes_rejected =
+    inherits(
+      try(
+        run_gene_clustering(
+          gene_level_scores,
+          shared_comparable,
+          selected_gene_ids =
+            priority_gene_coverage$gene_accession_id[
+              priority_gene_coverage$gene_symbol == "Muc5ac"
+            ]
+        ),
+        silent = TRUE
+      ),
+      "try-error"
+    ),
+  
+  invalid_cluster_count_rejected =
+    inherits(
+      try(
+        run_gene_clustering(
+          gene_level_scores,
+          shared_comparable,
+          k = 100
+        ),
+        silent = TRUE
+      ),
+      "try-error"
+    )
+)
+
+print(safeguard_checks)
+
+stopifnot(all(safeguard_checks))
+```
+
+## Part II – Phenotype Group Methodological Refinement.
+
+Aim:
+
+- Develop and validate a refined phenotype-group clustering methodology that addresses the substantial sparsity identified in Part I.
+
+- Aggregating individual phenotype parameters into eleven biologically relevant groups, seeking to improve comparative coverage across knockout genes and models, establishing appropriate statistical scoring and missing-data handling methods.
+
+- Addressing this substantial matrix sparsity in Part I through phenotype-group clustering, we can enable meaningful exploration of similarities in phenotypic profiles whilst maintaining reproducibility and biological interpretability.
+
+### Phenotype-Group Clustering Adaptation
+
+Following successful development and validation of parameter-level hierarchical clustering, further group consultation identified the potential benefits of broader phenotype-group comparisons. Given the substantial sparsity of the original gene-phenotype matrix (99.4911%), phenotype-group clustering was investigated to improve comparative coverage and support wider biological exploration. The original methodology was retained as a validated reference for subsequent analytical refinement.
+
+#### Import Phenotype Group Mappings.
+
+Inside the existing cleaned_data folder, I have added two files, parameter_group.csv and parameter_group_member.csv.
+
+Phenotype group definitions and parameter membership mappings were imported from the supplied database reference files using relative project paths to maintain consistency between the SQL database and R Shiny application.
+
+```{r}
+group_files <- file.path(
+  "cleaned_data",
+  c(
+    "parameter_group.csv",
+    "parameter_group_member.csv"
+  )
+)
+
+stopifnot(all(file.exists(group_files)))
+
+parameter_groups <- read.csv(
+  group_files[1],
+  stringsAsFactors = FALSE
+)
+
+parameter_group_members <- read.csv(
+  group_files[2],
+  stringsAsFactors = FALSE
+)
+
+print(parameter_groups)
+
+head(parameter_group_members, 10)
+
+dim(parameter_groups)
+
+dim(parameter_group_members)
+```
+
+#### Validate Group Mapping Structure
+
+Group reference files were validated to assess identifier uniqueness, referential integrity, missing information and exclusive parameter membership before integration with the cleaned analysis dataset.
+
+```{r}
+group_mapping_checks <- c(
+  
+  expected_group_count =
+    nrow(parameter_groups) == 11,
+  
+  unique_group_ids =
+    anyDuplicated(parameter_groups$group_id) == 0,
+  
+  unique_group_names =
+    anyDuplicated(parameter_groups$group_name) == 0,
+  
+  unique_parameter_assignments =
+    anyDuplicated(
+      parameter_group_members$parameter_id
+    ) == 0,
+  
+  valid_group_foreign_keys =
+    all(
+      parameter_group_members$group_id %in%
+        parameter_groups$group_id
+    ),
+  
+  no_missing_group_information =
+    !anyNA(parameter_groups),
+  
+  no_missing_membership_information =
+    !anyNA(parameter_group_members),
+  
+  all_groups_represented =
+    setequal(
+      parameter_groups$group_id,
+      parameter_group_members$group_id
+    ),
+  
+  required_groups_present =
+    all(
+      c("Weight", "Images", "Brain") %in%
+        parameter_groups$group_name
+    )
+)
+
+print(group_mapping_checks)
+
+stopifnot(all(group_mapping_checks))
+```
+
+| Validation component                      | Result                |
+|-------------------------------------------|-----------------------|
+| Phenotype group reference dimensions      | 11 × 2                |
+| Parameter membership reference dimensions | 4,057 × 2             |
+| Unique phenotype groups                   | 11                    |
+| Unique parameter assignments              | 4,057                 |
+| Duplicate parameter assignments           | 0                     |
+| Invalid foreign keys                      | 0                     |
+| Missing values                            | 0                     |
+| Required groups present                   | Weight, Images, Brain |
+| Validation checks passed                  | 9/9                   |
+
+Both phenotype group reference files were successfully imported and structurally validated, comprising 11 phenotype groups and 4058 unique parameter assignments. No duplicate assignments, missing values or referential integrity violations were identified. All nine validation checks passed, supporting the integration of the supplied database mappings into the clustering workflow.
+
+#### Integration with the Cleaned IMPC Dataset
+
+- We need to determine how many of our 28660 analysis records can be assigned to the eleven phenotype groups.
+
+- Importantly, we will retain unassigned records for coverage assessment rather than immediately removing them.
+
+#### Construct Unified Phenotype Group Reference
+
+- The phenotype group definitions and parameter membership mappings were combined into a unified reference table, linking each parameter identifier to its corresponding phenotype group.
+
+```{r}
+phenotype_group_reference <- parameter_group_members |>
+  dplyr::left_join(
+    parameter_groups,
+    by = "group_id"
+  ) |>
+  dplyr::select(
+    parameter_id,
+    group_id,
+    group_name
+  )
+
+head(phenotype_group_reference, 10)
+
+dim(phenotype_group_reference)
+```
+
+#### Join Phenotype Groups to Analysis Records
+
+The unified phenotype group reference was integrated with the cleaned IMPC analysis dataset using parameter identifiers. A left join was applied to preserve all original records, including those without an available phenotype group assignment.
+
+```{r}
+grouped_clustering_data <- clustering_data |>
+  dplyr::left_join(
+    phenotype_group_reference,
+    by = "parameter_id"
+  ) |>
+  dplyr::mutate(
+    group_assignment_status = ifelse(
+      is.na(group_id),
+      "Unassigned",
+      "Assigned"
+    )
+  )
+
+dim(grouped_clustering_data)
+
+head(
+  grouped_clustering_data |>
+    dplyr::select(
+      analysis_id,
+      gene_symbol,
+      parameter_id,
+      parameter_name,
+      group_name,
+      group_assignment_status
+    ),
+  10
+)
+```
+
+#### Assess Phenotype Group Mapping Coverage
+
+Mapping coverage was quantified to establish the proportion of analysis records successfully assigned to a phenotype group and identify records requiring further investigation.
+
+```{r}
+group_mapping_coverage <- grouped_clustering_data |>
+  dplyr::count(
+    group_assignment_status,
+    name = "analysis_records"
+  ) |>
+  dplyr::mutate(
+    percentage = round(
+      analysis_records / sum(analysis_records) * 100,
+      2
+    )
+  )
+
+print(group_mapping_coverage)
+```
+
+Assess the distribution across the eleven phenotype groups.
+
+```{r}
+group_distribution <- grouped_clustering_data |>
+  dplyr::filter(!is.na(group_id)) |>
+  dplyr::group_by(group_id, group_name) |>
+  dplyr::summarise(
+    analysis_records = dplyr::n(),
+    unique_parameters = dplyr::n_distinct(parameter_id),
+    unique_genes = dplyr::n_distinct(gene_accession_id),
+    .groups = "drop"
+  ) |>
+  dplyr::arrange(group_id)
+
+print(group_distribution, n = Inf)
+```
+
+#### Validate Dataset Integration
+
+Integration checks were performed to ensure that phenotype group assignment preserved the original analysis records without introducing duplication, record loss, or invalid group identifiers.
+
+```{r}
+group_integration_checks <- c(
+  
+  original_row_count_preserved =
+    nrow(grouped_clustering_data) ==
+    nrow(clustering_data),
+  
+  analysis_ids_preserved =
+    identical(
+      grouped_clustering_data$analysis_id,
+      clustering_data$analysis_id
+    ),
+  
+  no_duplicate_analysis_ids =
+    anyDuplicated(
+      grouped_clustering_data$analysis_id
+    ) == 0,
+  
+  all_records_accounted_for =
+    sum(group_mapping_coverage$analysis_records) ==
+    nrow(clustering_data),
+  
+  valid_assigned_group_ids =
+    all(
+      na.omit(grouped_clustering_data$group_id) %in%
+        parameter_groups$group_id
+    ),
+  
+  original_p_values_preserved =
+    identical(
+      grouped_clustering_data$p_value,
+      clustering_data$p_value
+    ),
+  
+  all_eleven_groups_represented =
+    dplyr::n_distinct(
+      na.omit(grouped_clustering_data$group_id)
+    ) == 11
+)
+
+print(group_integration_checks)
+
+stopifnot(all(group_integration_checks))
+```
+
+All seven integration checks passed and we have successfully assigned 93.67% of the original analysis records to the eleven phentoype groups.
+
+Only two record-difference in overall mapping coverage.
+
+| Phenotype group | Analysis records | Unique parameters | Unique genes |
+|----|----|----|----|
+| Weight | 1,510 | 40 | 949 |
+| Images | 7,016 | 398 | 2,026 |
+| Brain | 391 | 35 | 278 |
+| Haematology and immunophenotyping | 3,295 | 347 | 1,047 |
+| Behaviour | 3,071 | 128 | 1,445 |
+| Clinical chemistry and metabolism | 2,555 | 79 | 1,333 |
+| Cardiovascular and respiratory | 1,459 | 95 | 839 |
+| Pathology | 1,733 | 139 | 747 |
+| Dysmorphology and general observation | 4,725 | 203 | 1,882 |
+| Hearing | 536 | 6 | 404 |
+| Viability and fertility | 555 | 12 | 410 |
+
+Integration of the phenotype group reference successfully assigned 28,846 of the 28,660 analysis records (93.67%) across eleven phenotype groups, with 1,814 (6.33%) remaining unassigned. Images demonstrated the greatest analytical coverage, whilst brain exhibited the lowest representation. All seven integration checks passed, confirming preservation of original analysis identifiers, statistical values and dataset integrity without introducing record duplication.
+
+#### Investigation of Unassigned Analysis Records
+
+- Before proceeding to statistical scoring, we need to understand why the remaining 1814 records could not be assigned. This is important for documenting the limitations of the phenotype-group methodology.
+
+#### Characterise Unassigned Parameters
+
+Unassigned analysis records were isolated and categorised according to parameter identifier availability and identifier format to investigate potential reasons for incomplete phenotype group coverage.
+
+```{r}
+unassigned_group_records <- grouped_clustering_data |>
+  dplyr::filter(is.na(group_id)) |>
+  dplyr::mutate(
+    mapping_reason = dplyr::case_when(
+      is.na(parameter_id) |
+        trimws(parameter_id) == "" ~
+        "Missing parameter identifier",
+      
+      grepl("^M-G-P_", parameter_id) ~
+        "Legacy M-G-P identifier",
+      
+      grepl("^ESLIM_", parameter_id) ~
+        "Legacy ESLIM identifier",
+      
+      TRUE ~
+        "Other unmapped parameter identifier"
+    )
+  )
+
+unassigned_group_summary <- unassigned_group_records |>
+  dplyr::count(
+    mapping_reason,
+    name = "analysis_records"
+  ) |>
+  dplyr::mutate(
+    percentage = round(
+      analysis_records / sum(analysis_records) * 100,
+      2
+    )
+  )
+
+print(unassigned_group_summary)
+```
+
+#### Investigate Other Unmapped Parameters
+
+Unmapped parameter identifiers outside the missing and recognised legacy identifier categories were examined to identify potential omissions or inconsistencies within the phenotype group reference.
+
+```{r}
+other_unmapped_parameters <- unassigned_group_records |>
+  dplyr::filter(
+    mapping_reason ==
+      "Other unmapped parameter identifier"
+  ) |>
+  dplyr::count(
+    parameter_id,
+    parameter_name,
+    name = "analysis_records",
+    sort = TRUE
+  )
+
+print(other_unmapped_parameters)
+```
+
+#### Validate Unassigned Record Accounting
+
+To confirm that all unassigned records were accounted for and remained traceable to the original analysis dataset.
+
+```{r}
+unassigned_mapping_checks <- c(
+  
+  all_unassigned_records_accounted_for =
+    sum(unassigned_group_summary$analysis_records) ==
+    nrow(unassigned_group_records),
+  
+  unassigned_count_correct =
+    nrow(unassigned_group_records) ==
+    sum(is.na(grouped_clustering_data$group_id)),
+  
+  no_duplicate_analysis_ids =
+    anyDuplicated(
+      unassigned_group_records$analysis_id
+    ) == 0,
+  
+  all_records_traceable =
+    all(
+      unassigned_group_records$analysis_id %in%
+        clustering_data$analysis_id
+    )
+)
+
+print(unassigned_mapping_checks)
+
+stopifnot(all(unassigned_mapping_checks))
+```
+
+**Findings:**
+
+Investigation of the 1814 unassigned analysis records identified 1742 legacy parameter identifiers, 70 missing parameter identifiers and one unmapped parameter (MGP_PBT_001_001), Yield Load). The unassigned records were retained within the original dataset but excluded from subsequent phenotype-group clustering. All four validation checks passed, confirming complete record accounting and traceability.
+
+### Group-Level Statistical Scoring and Aggregation
+
+Instead of calculating a hierarchical median for individual phenotype parameters, we will investigate Bonferroni-adjusted minimum p-values across phenotype groups. This accounts for multiple testing within each group whilst limiting the influence of extreme scores.
+
+#### Assessment of Statistical Eligibility
+
+Before calculating these scores, we must establish which assigned analysis records contain usable statistical information.
+
+#### Classify Statistical Eligibility
+
+Analysis records were classified according to phenotype group assignment and p-value validity to establish their eligibility for group-level statistical scoring. Excluded records were retained for analytical transparency and coverage reporting.
+
+```{r}
+group_scoring_data <- grouped_clustering_data |>
+  dplyr::mutate(
+    scoring_status = dplyr::case_when(
+      
+      is.na(group_id) ~
+        "Unassigned phenotype group",
+      
+      is.na(p_value) ~
+        "Missing p-value",
+      
+      !is.finite(p_value) |
+        p_value < 0 |
+        p_value > 1 ~
+        "Invalid p-value",
+      
+      p_value == 0 ~
+        "Reported-zero p-value",
+      
+      TRUE ~
+        "Eligible"
+    )
+  )
+
+group_scoring_summary <- group_scoring_data |>
+  dplyr::count(
+    scoring_status,
+    name = "analysis_records"
+  ) |>
+  dplyr::mutate(
+    percentage = round(
+      analysis_records / sum(analysis_records) * 100,
+      2
+    )
+  )
+
+print(group_scoring_summary)
+```
+
+#### Extract Statistically Eligible Records
+
+Analysis records containing a valid phenotype group assignment and a finite, positive p-value within the accepted statistical range were extracted for susbequent group-level aggregation.
+
+```{r}
+group_scoring_eligible <- group_scoring_data |>
+  dplyr::filter(scoring_status == "Eligible")
+
+group_eligibility_summary <- data.frame(
+  
+  analysis_records =
+    nrow(group_scoring_eligible),
+  
+  unique_genes =
+    dplyr::n_distinct(
+      group_scoring_eligible$gene_accession_id
+    ),
+  
+  unique_parameters =
+    dplyr::n_distinct(
+      group_scoring_eligible$parameter_id
+    ),
+  
+  phenotype_groups =
+    dplyr::n_distinct(
+      group_scoring_eligible$group_id
+    )
+)
+
+print(group_eligibility_summary)
+```
+
+#### Validate Statistical Eligibility
+
+```{r}
+group_scoring_checks <- c(
+  
+  all_records_accounted_for =
+    sum(group_scoring_summary$analysis_records) ==
+    nrow(grouped_clustering_data),
+  
+  valid_group_assignments =
+    all(!is.na(group_scoring_eligible$group_id)),
+  
+  finite_p_values =
+    all(is.finite(group_scoring_eligible$p_value)),
+  
+  valid_p_value_range =
+    all(
+      group_scoring_eligible$p_value > 0 &
+        group_scoring_eligible$p_value <= 1
+    ),
+  
+  no_duplicate_analysis_ids =
+    anyDuplicated(
+      group_scoring_eligible$analysis_id
+    ) == 0,
+  
+  all_eleven_groups_retained =
+    dplyr::n_distinct(
+      group_scoring_eligible$group_id
+    ) == 11
+)
+
+print(group_scoring_checks)
+
+stopifnot(all(group_scoring_checks))
+```
+
+All six statistical eligibility checks passed, and we now have 26,373 eligible analysis records available for group-level statistical scoring.
+
+| Scoring status             | Analysis records | Percentage |
+|----------------------------|------------------|------------|
+| Eligible                   | 26,373           | 92.02%     |
+| Missing p-value            | 265              | 0.92%      |
+| Reported-zero p-value      | 208              | 0.73%      |
+| Unassigned phenotype group | 1,814            | 6.33%      |
+| **Total**                  | **28,660**       | **100%**   |
+
+Records containing missing or reported-zero p-values, or lacking phenotype group assignments, were excluded from numerical scoring whilst remaining traceable within the original dataset.
+
+#### Group-Level Statistical Score Development
+
+We need to calcualte a representative statistical score for each gene phenotyep group combination. Unlike the original hierarchical median approach, the refined methodology will identify the strongest available statistical evidence within each phenotype group whilst accounting for multiple testing.
+
+#### Develop Gene-Level Phenotype Group Scores
+
+Eligible analysis records were aggregated by gene accession identifier and phenotype group. The minimum p-value within each combination was adjusted using Bonferroni correction based on the number of eligible analysis records. Adjusted p-values were subsequently transformed into negative logarithmic scores and capped at ten to limit the influence of extreme statistical values.
+
+```{r}
+group_score_cap <- 10
+
+gene_group_scores <- group_scoring_eligible |>
+  dplyr::group_by(
+    gene_accession_id,
+    gene_symbol,
+    group_id,
+    group_name
+  ) |>
+  dplyr::summarise(
+    n_tests = dplyr::n(),
+    unique_parameters =
+      dplyr::n_distinct(parameter_id),
+    knockout_models =
+      dplyr::n_distinct(model_label),
+    min_p = min(p_value),
+    .groups = "drop"
+  ) |>
+  dplyr::mutate(
+    adjusted_p = pmin(1, min_p * n_tests),
+    uncapped_score = -log10(adjusted_p),
+    group_score = pmin(
+      group_score_cap,
+      uncapped_score
+    )
+  ) |>
+  dplyr::arrange(
+    gene_symbol,
+    group_id
+  )
+
+head(gene_group_scores, 10)
+
+dim(gene_group_scores)
+```
+
+#### Assess Group-Level Score Distribution
+
+Descriptive statistics were calculated to investigate the distribution of phenotype-group scores, the number of contributing tests and the influence of store capping.
+
+```{r}
+gene_group_score_summary <- data.frame(
+  
+  gene_group_combinations =
+    nrow(gene_group_scores),
+  
+  unique_genes =
+    dplyr::n_distinct(
+      gene_group_scores$gene_accession_id
+    ),
+  
+  represented_groups =
+    dplyr::n_distinct(
+      gene_group_scores$group_id
+    ),
+  
+  total_tests =
+    sum(gene_group_scores$n_tests),
+  
+  median_tests =
+    median(gene_group_scores$n_tests),
+  
+  maximum_tests =
+    max(gene_group_scores$n_tests),
+  
+  capped_scores =
+    sum(
+      gene_group_scores$uncapped_score >
+        group_score_cap
+    ),
+  
+  significant_005 =
+    sum(gene_group_scores$adjusted_p < 0.05),
+  
+  significant_0001 =
+    sum(gene_group_scores$adjusted_p < 0.0001)
+)
+
+print(gene_group_score_summary)
+
+summary(gene_group_scores$group_score)
+
+summary(gene_group_scores$n_tests)
+```
+
+Statistical validation checks were performed to confirm unique gene-group combinations, complete accounting of eligible analysis records, valid adjusted p-values and correct implementation of logarithmic transformation and score capping.
+
+```{r}
+gene_group_score_checks <- c(
+  
+  unique_gene_group_combinations =
+    anyDuplicated(
+      gene_group_scores[
+        c("gene_accession_id", "group_id")
+      ]
+    ) == 0,
+  
+  all_eligible_records_accounted_for =
+    sum(gene_group_scores$n_tests) ==
+    nrow(group_scoring_eligible),
+  
+  all_genes_preserved =
+    setequal(
+      gene_group_scores$gene_accession_id,
+      group_scoring_eligible$gene_accession_id
+    ),
+  
+  valid_adjusted_p_values =
+    all(
+      gene_group_scores$adjusted_p > 0 &
+        gene_group_scores$adjusted_p <= 1
+    ),
+  
+  correction_does_not_reduce_p_values =
+    all(
+      gene_group_scores$adjusted_p >=
+        gene_group_scores$min_p
+    ),
+  
+  finite_group_scores =
+    all(is.finite(gene_group_scores$group_score)),
+  
+  valid_score_range =
+    all(
+      gene_group_scores$group_score >= 0 &
+        gene_group_scores$group_score <=
+        group_score_cap
+    ),
+  
+  correct_score_transformation =
+    isTRUE(all.equal(
+      gene_group_scores$group_score,
+      pmin(
+        group_score_cap,
+        -log10(gene_group_scores$adjusted_p)
+      )
+    )),
+  
+  all_groups_preserved =
+    dplyr::n_distinct(
+      gene_group_scores$group_id
+    ) == 11
+)
+
+print(gene_group_score_checks)
+
+stopifnot(all(gene_group_score_checks))
+```
+
+We are counting each eligible analysis record as a contributing test, rather than each unique phenotype parameter, following the proposed scoring approach and allows repeated analyses to contribute to the multiple-testing correction.
+
+However, differences in testing coverage and the exclusion of reported-zero p-values may influence the resulting scores. Bonferroni correction does not completely eliminate these limitations, so we need to document them and assess sensitivity subsequently.
+
+The resulting scores represent statistical evidence, not biological effect size or direction.
+
+Aggregation of the 26,673 eligible analysis records generated 11,191 unique gene-phenotype group combinations across 2,699 genes and eleven phenotype gorups. Following a Bonferroni correction, 1,833 combinations remained statistically significant at an adjusted p-value threshold of 0.05, with 337 remaining significant at 0.0001. Group-level scores ranged from zero to ten, with 31 scores requiring capping. The median of one contributing test per combination highlights uneven testing coverage, which should be considered during subsequent clustering and biological interpretation.
+
+#### Develop Model-Level Phenotype Group Scores
+
+Eligible analysis records were aggregated by gene accession identifier, knockout model and phenotype group to preserve allele- and strain-specific statistical profiles. Bonferroni correction, logarithmic transformation and score capping were applied consistently with the gene-level methodology.
+
+```{r}
+model_group_scores <- group_scoring_eligible |>
+  dplyr::group_by(
+    gene_accession_id,
+    gene_symbol,
+    allele_symbol,
+    strain_name,
+    model_label,
+    group_id,
+    group_name
+  ) |>
+  dplyr::summarise(
+    n_tests = dplyr::n(),
+    unique_parameters =
+      dplyr::n_distinct(parameter_id),
+    min_p = min(p_value),
+    .groups = "drop"
+  ) |>
+  dplyr::mutate(
+    adjusted_p = pmin(1, min_p * n_tests),
+    uncapped_score = -log10(adjusted_p),
+    group_score = pmin(
+      group_score_cap,
+      uncapped_score
+    )
+  ) |>
+  dplyr::arrange(
+    gene_symbol,
+    model_label,
+    group_id
+  )
+
+head(model_group_scores, 10)
+
+dim(model_group_scores)
+```
+
+#### Compare Gene-Level and Model-Level Aggregation
+
+```{r}
+aggregation_comparison <- data.frame(
+  
+  aggregation_level =
+    c("Gene", "Knockout model"),
+  
+  group_combinations = c(
+    nrow(gene_group_scores),
+    nrow(model_group_scores)
+  ),
+  
+  biological_units = c(
+    dplyr::n_distinct(
+      gene_group_scores$gene_accession_id
+    ),
+    dplyr::n_distinct(
+      model_group_scores$gene_accession_id,
+      model_group_scores$model_label
+    )
+  ),
+  
+  total_tests = c(
+    sum(gene_group_scores$n_tests),
+    sum(model_group_scores$n_tests)
+  ),
+  
+  significant_005 = c(
+    sum(gene_group_scores$adjusted_p < 0.05),
+    sum(model_group_scores$adjusted_p < 0.05)
+  ),
+  
+  significant_0001 = c(
+    sum(gene_group_scores$adjusted_p < 0.0001),
+    sum(model_group_scores$adjusted_p < 0.0001)
+  )
+)
+
+print(aggregation_comparison)
+```
+
+#### Validate Model-Level Aggregation
+
+```{r}
+model_group_score_checks <- c(
+  
+  unique_model_group_combinations =
+    anyDuplicated(
+      model_group_scores[
+        c(
+          "gene_accession_id",
+          "model_label",
+          "group_id"
+        )
+      ]
+    ) == 0,
+  
+  all_eligible_records_accounted_for =
+    sum(model_group_scores$n_tests) ==
+    nrow(group_scoring_eligible),
+  
+  equivalent_total_test_counts =
+    sum(model_group_scores$n_tests) ==
+    sum(gene_group_scores$n_tests),
+  
+  all_genes_preserved =
+    setequal(
+      model_group_scores$gene_accession_id,
+      gene_group_scores$gene_accession_id
+    ),
+  
+  valid_adjusted_p_values =
+    all(
+      model_group_scores$adjusted_p > 0 &
+        model_group_scores$adjusted_p <= 1
+    ),
+  
+  finite_group_scores =
+    all(is.finite(model_group_scores$group_score)),
+  
+  valid_score_range =
+    all(
+      model_group_scores$group_score >= 0 &
+        model_group_scores$group_score <=
+        group_score_cap
+    ),
+  
+  correct_score_transformation =
+    isTRUE(all.equal(
+      model_group_scores$group_score,
+      pmin(
+        group_score_cap,
+        -log10(model_group_scores$adjusted_p)
+      )
+    )),
+  
+  all_groups_preserved =
+    dplyr::n_distinct(
+      model_group_scores$group_id
+    ) == 11
+)
+
+print(model_group_score_checks)
+
+stopifnot(all(model_group_score_checks))
+```
+
+**Findings:**
+
+| Component                                  | Gene level | Knockout model level |
+|--------------------------------------------|------------|----------------------|
+| Group combinations                         | 11,191     | 11,605               |
+| Biological units                           | 2,699      | 2,849                |
+| Total contributing tests                   | 26,373     | 26,373               |
+| Significant combinations (p-adj \< 0.05)   | 1,833      | 1,915                |
+| Significant combinations (p-adj \< 0.0001) | 307        | 331                  |
+| Phenotype groups                           | 11         | 11                   |
+| Validation                                 | Passed     | Passed               |
+
+Model-level aggregation generated 11,605 knockout model-phenotype group combinations across 2,849 knockout models, preserving all 26,373 eligible analysis records. Compared with gene-level aggregation, model-level scoring retained greater biological granularity by distinguishing allele- and strain-specific profiles. All validation checks passed. The increased number of significant combinations shouldn't be interpreted as improved statistical power, as the two aggregation levels represent different testing families and biological units.
+
+### Phenotype Group Coverage and Clustering Eligibility
+
+We are going to streamline this section and establish suitable coverage thresholds, assessing five research-priority genes and construct the matrices for clustering.
+
+#### Define Core Phenotype Groups
+
+Six core phenotype groups were selected in accordance with the revised methodological proposal to establish minimum coverage requirements whilst retaining the remaining five groups for broader phenotypic comparison.
+
+The six core groups determine eligibility for clustering, but all eleven groups will remain available in the heatmap.
+
+```{r}
+core_group_names <- c(
+  "Weight",
+  "Images",
+  "Haematology and immunophenotyping",
+  "Behaviour",
+  "Clinical chemistry and metabolism",
+  "Dysmorphology and general observation"
+)
+
+group_order <- parameter_groups |>
+  dplyr::arrange(group_id) |>
+  dplyr::pull(group_name)
+
+secondary_group_names <- setdiff(
+  group_order,
+  core_group_names
+)
+
+print(core_group_names)
+
+print(secondary_group_names)
+
+stopifnot(
+  length(core_group_names) == 6,
+  length(secondary_group_names) == 5,
+  all(core_group_names %in% group_order)
+)
+```
+
+#### Construct Biological Coverage Profiles
+
+Coverage profiles were generated at both gene and knockout model levels by quantifying the number of phenotype groups containing eligible statistical scores, core group representation and the present of significant adjusted p-values.
+
+```{r}
+get_group_coverage <- function(
+    data,
+    unit = c("gene", "model")
+) {
+  
+  unit <- match.arg(unit)
+  
+  grouping_columns <- c(
+    "gene_accession_id",
+    "gene_symbol"
+  )
+  
+  if (unit == "model") {
+    grouping_columns <- c(
+      grouping_columns,
+      "model_label"
+    )
+  }
+  
+  data |>
+    dplyr::group_by(
+      dplyr::across(
+        dplyr::all_of(grouping_columns)
+      )
+    ) |>
+    dplyr::summarise(
+      total_groups =
+        dplyr::n_distinct(group_name),
+      
+      core_groups =
+        dplyr::n_distinct(
+          group_name[
+            group_name %in% core_group_names
+          ]
+        ),
+      
+      significant_005 =
+        any(adjusted_p < 0.05),
+      
+      significant_0001 =
+        any(adjusted_p < 0.0001),
+      
+      .groups = "drop"
+    )
+}
+
+gene_group_coverage <- get_group_coverage(
+  gene_group_scores,
+  unit = "gene"
+)
+
+model_group_coverage <- get_group_coverage(
+  model_group_scores,
+  unit = "model"
+)
+
+head(gene_group_coverage, 10)
+
+head(model_group_coverage, 10)
+```
+
+#### Evaluate Minimum Coverage Thresholds
+
+Minimum core group coverage thresholds ranging from three to six were evaluated to investigate the trade-off between biological representation and profile completeness at both aggregation levels.
+
+```{r}
+evaluate_group_thresholds <- function(
+    coverage,
+    unit
+) {
+  
+  dplyr::bind_rows(
+    lapply(3:6, function(threshold) {
+      
+      eligible <- coverage |>
+        dplyr::filter(
+          core_groups >= threshold
+        )
+      
+      data.frame(
+        aggregation_level = unit,
+        
+        minimum_core_groups = threshold,
+        
+        eligible_units = nrow(eligible),
+        
+        core_coverage_percentage = round(
+          mean(eligible$core_groups) / 6 * 100,
+          2
+        ),
+        
+        overall_coverage_percentage = round(
+          mean(eligible$total_groups) / 11 * 100,
+          2
+        ),
+        
+        significant_005 =
+          sum(eligible$significant_005),
+        
+        significant_0001 =
+          sum(eligible$significant_0001)
+      )
+    })
+  )
+}
+
+coverage_threshold_comparison <- dplyr::bind_rows(
+  
+  evaluate_group_thresholds(
+    gene_group_coverage,
+    "Gene"
+  ),
+  
+  evaluate_group_thresholds(
+    model_group_coverage,
+    "Knockout model"
+  )
+)
+
+print(coverage_threshold_comparison)
+```
+
+#### Assess Research-Priority Gene Coverage
+
+The five designated research-priority genes were assessed against the revised phenotype-group coverage criteria to determine their eligibility under the proposed default threshold.
+
+```{r}
+priority_group_coverage <- priority_gene_coverage |>
+  dplyr::select(
+    gene_accession_id,
+    gene_symbol
+  ) |>
+  dplyr::left_join(
+    gene_group_coverage,
+    by = c(
+      "gene_accession_id",
+      "gene_symbol"
+    )
+  ) |>
+  dplyr::mutate(
+    total_groups = dplyr::coalesce(
+      total_groups, 0L
+    ),
+    
+    core_groups = dplyr::coalesce(
+      core_groups, 0L
+    ),
+    
+    eligibility = ifelse(
+      core_groups >= 5,
+      "Eligible",
+      "Insufficient coverage"
+    )
+  )
+
+print(priority_group_coverage)
+```
+
+**Gene-level coverage:**
+
+| Minimum core groups | Eligible genes | Core coverage | Overall coverage | Significant at 0.05 | Significant at 0.0001 |
+|----|----|----|----|----|----|
+| 3 | 1,906 | 65.90% | 44.73% | 1,043 | 212 |
+| 4 | 1,183 | 75.61% | 50.66% | 734 | 155 |
+| **5** | **502** | **87.75%** | **58.93%** | **350** | **91** |
+| 6 | 133 | 100% | 70.47% | 106 | 35 |
+
+**Knockout model-level coverage:**
+
+| Minimum core groups | Eligible models | Core coverage | Overall coverage | Significant at 0.05 | Significant at 0.0001 |
+|----|----|----|----|----|----|
+| 3 | 1,957 | 65.94% | 44.87% | 1,074 | 224 |
+| 4 | 1,210 | 75.79% | 50.95% | 757 | 164 |
+| **5** | **517** | **88.01%** | **59.72%** | **366** | **99** |
+| 6 | 145 | 100% | 72.54% | 120 | 44 |
+
+**Selecting the optimal coverage threshold:**
+
+- Minimum core group coverage selection is 5 of 6, with 502 eligible genes and 517 eligible models.
+
+- A reasonable balance between profile completeness and biological representation.
+
+- Every pair of retained units shares at least four core groups.
+
+**Research-Priority Gene Findings:**
+
+| Gene | Total groups (/11) | Core groups (/6) | Significant at 0.05 | Significant at 0.0001 | Coverage eligibility |
+|----|----|----|----|----|----|
+| Grk5 | 10 | 6 | Yes | No | Eligible |
+| Muc5ac | 1 | 0 | No | No | Insufficient |
+| Parpbp | 9 | 6 | No | No | Eligible |
+| Rhbdl2 | 10 | 6 | Yes | Yes | Eligible |
+| Scx | 10 | 6 | Yes | No | Eligible |
+
+The significance filter will be off by default as applying the strict significance threshold of 0.0001 would leave only Rhbdl2 eligible among the five priority genes, making clustering impossible.
+
+**Summary of Findings:**
+
+Coverage threshold assessment identified five core phenotype groups as an appropriate compromise between biological representation and statistical profile completeness, retaining 502 genes and 517 knockout models with core coverage of 87.75% and 88.01%, respectively. Four research-priority genes demonstrated complete coverage across all six core groups, whilst Muc5ac remained ineligible due to insufficient representation. An optional significance filter was retained to support flexible biological exploration without unnecessarily restricting clustering eligibility.
+
+### Group-Level Matrix Construction and Hierarchical Clustering
+
+Now we will construct the actual matrices for the revised heatmap.
+
+#### Develop a Dynamic Group-Level Matrix Function
+
+A reusable matrix construction function was developed to support gene-level and knockout model-level clustering, configurable coverage thresholds, research-priority selection and optional significance filtering. Unavailable group scores were retained as missing values rather than imputed as zero.
+
+```{r}
+build_group_clustering_matrix <- function(
+    data,
+    unit = c("gene", "model"),
+    min_core = 5,
+    alpha = 0.0001,
+    only_significant = FALSE,
+    selected_gene_ids = NULL
+) {
+  
+  unit <- match.arg(unit)
+  
+  if (!is.null(selected_gene_ids)) {
+    data <- data |>
+      dplyr::filter(
+        gene_accession_id %in% selected_gene_ids
+      )
+  }
+  
+  data <- data |>
+    dplyr::mutate(
+      unit_id = if (unit == "gene") {
+        gene_accession_id
+      } else {
+        paste(
+          gene_accession_id,
+          model_label,
+          sep = " | "
+        )
+      }
+    )
+  
+  eligibility <- data |>
+    dplyr::group_by(unit_id) |>
+    dplyr::summarise(
+      core_coverage = dplyr::n_distinct(
+        group_name[group_name %in% core_group_names]
+      ),
+      significant = any(adjusted_p < alpha),
+      .groups = "drop"
+    ) |>
+    dplyr::filter(core_coverage >= min_core)
+  
+  if (only_significant) {
+    eligibility <- eligibility |>
+      dplyr::filter(significant)
+  }
+  
+  selected_scores <- data |>
+    dplyr::filter(
+      unit_id %in% eligibility$unit_id
+    )
+  
+  if (nrow(eligibility) < 2) {
+    stop("Insufficient eligible units for clustering.")
+  }
+  
+  matrix_data <- selected_scores |>
+    dplyr::select(
+      unit_id,
+      group_name,
+      group_score
+    ) |>
+    tidyr::pivot_wider(
+      names_from = group_name,
+      values_from = group_score
+    ) |>
+    dplyr::arrange(unit_id)
+  
+  # Preserve all eleven phenotype groups
+  
+  missing_groups <- setdiff(
+    group_order,
+    names(matrix_data)
+  )
+  
+  for (group in missing_groups) {
+    matrix_data[[group]] <- NA_real_
+  }
+  
+  score_matrix <- as.matrix(
+    matrix_data[, group_order, drop = FALSE]
+  )
+  
+  rownames(score_matrix) <- matrix_data$unit_id
+  
+  list(
+    matrix = score_matrix,
+    eligibility = eligibility,
+    scores = selected_scores
+  )
+}
+```
+
+#### Construct Reference Clustering Matrices
+
+Reference matrices were constructed for unrestricted gene-level clustering, knockout model-level clustering and research-priority clustering using the selected minimum coverage threshold.
+
+```{r}
+gene_group_result <- build_group_clustering_matrix(
+  gene_group_scores,
+  unit = "gene"
+)
+
+model_group_result <- build_group_clustering_matrix(
+  model_group_scores,
+  unit = "model"
+)
+
+priority_group_result <- build_group_clustering_matrix(
+  gene_group_scores,
+  unit = "gene",
+  selected_gene_ids =
+    priority_gene_coverage$gene_accession_id
+)
+
+dim(gene_group_result$matrix)
+
+dim(model_group_result$matrix)
+
+dim(priority_group_result$matrix)
+
+print(priority_group_result$matrix)
+```
+
+#### Validate Matrix Construction
+
+```{r}
+group_matrix_checks <- c(
+  
+  correct_gene_dimensions =
+    all(dim(gene_group_result$matrix) == c(502, 11)),
+  
+  correct_model_dimensions =
+    all(dim(model_group_result$matrix) == c(517, 11)),
+  
+  correct_priority_dimensions =
+    all(dim(priority_group_result$matrix) == c(4, 11)),
+  
+  missing_scores_preserved =
+    anyNA(gene_group_result$matrix),
+  
+  unique_gene_identifiers =
+    anyDuplicated(
+      rownames(gene_group_result$matrix)
+    ) == 0,
+  
+  minimum_core_coverage_met =
+    all(
+      rowSums(
+        !is.na(
+          gene_group_result$matrix[
+            , core_group_names, drop = FALSE
+          ]
+        )
+      ) >= 5
+    ),
+  
+  valid_group_scores =
+    all(
+      gene_group_result$matrix >= 0 &
+        gene_group_result$matrix <= 10,
+      na.rm = TRUE
+    )
+)
+
+print(group_matrix_checks)
+
+stopifnot(all(group_matrix_checks))
+```
+
+| Component | Gene level | Knockout model level | Research-priority genes |
+|----|----|----|----|
+| Eligible biological units | 502 | 517 | 4 |
+| Phenotype groups | 11 | 11 | 11 |
+| Matrix dimensions | 502 × 11 | 517 × 11 | 4 × 11 |
+| Minimum core group coverage | 5 | 5 | 6 |
+| Missing scores retained | Yes | Yes | Yes |
+
+Rhdbl2 demonstrates strong statistical evidence within haematological and immunophenotyping parameters. Scx exhibits stronger evidence across clinical chemistry, cardiovascular and behavioural groups. These are patterns of statistical evidence, not shared biological mechanisms or effect directions.
+
+| Gene   | Highest-scoring phenotype group   | Score  |
+|--------|-----------------------------------|--------|
+| Grk5   | Behaviour                         | 1.9873 |
+| Parpbp | Hearing                           | 1.0966 |
+| Rhbdl2 | Haematology and immunophenotyping | 8.0024 |
+| Scx    | Clinical chemistry and metabolism | 2.7342 |
+
+Dynamic matrix construction successfully generated gene-level, knockout model-level and research-priority clustering matrices comprising 502,517 and four biological units, respectively, across eleven phenotype groups. Unavailable statistical scores preserved as missing values to prevent artificial imputation. All seven validation checks passed, confirming correct matrix dimensions, identifier uniqueness, minimum core group coverage and statistical score validity.
+
+#### Missing-Aware Distance Calculation
+
+- Matrices now contain missing values. We need to calculate distances using the phenotype groups for which both biological units have available scores.
+
+- At the default coverage threshold of five out of six core groups, every pair must share at least four core groups.
+
+- Pairwise Euclidean distances were calculated using mutually available phenotype-group scores, with proportional rescaling to account for missing observations. Shared group coverage was assessed to confirm sufficient comparative information between biological units without requiring statistical score imputation.
+
+```{r}
+calculate_group_distances <- function(score_matrix) {
+  
+  shared_groups <- tcrossprod(
+    1L * !is.na(score_matrix)
+  )
+  
+  pairwise_overlap <- shared_groups[
+    lower.tri(shared_groups)
+  ]
+  
+  distance_object <- dist(
+    score_matrix,
+    method = "euclidean"
+  )
+  
+  stopifnot(
+    all(is.finite(distance_object)),
+    all(pairwise_overlap > 0)
+  )
+  
+  list(
+    distance = distance_object,
+    shared_groups = shared_groups,
+    minimum_overlap = min(pairwise_overlap),
+    median_overlap = median(pairwise_overlap),
+    maximum_overlap = max(pairwise_overlap)
+  )
+}
+
+gene_group_distances <- calculate_group_distances(
+  gene_group_result$matrix
+)
+
+model_group_distances <- calculate_group_distances(
+  model_group_result$matrix
+)
+
+priority_group_distances <- calculate_group_distances(
+  priority_group_result$matrix
+)
+```
+
+#### Compare Pairwise Coverage
+
+```{r}
+distance_coverage_summary <- data.frame(
+  
+  aggregation_level = c(
+    "Gene",
+    "Knockout model",
+    "Research priority"
+  ),
+  
+  minimum_shared_groups = c(
+    gene_group_distances$minimum_overlap,
+    model_group_distances$minimum_overlap,
+    priority_group_distances$minimum_overlap
+  ),
+  
+  median_shared_groups = c(
+    gene_group_distances$median_overlap,
+    model_group_distances$median_overlap,
+    priority_group_distances$median_overlap
+  ),
+  
+  maximum_shared_groups = c(
+    gene_group_distances$maximum_overlap,
+    model_group_distances$maximum_overlap,
+    priority_group_distances$maximum_overlap
+  )
+)
+
+print(distance_coverage_summary)
+
+print(
+  as.matrix(priority_group_distances$distance)
+)
+```
+
+#### Compare Hierarchical Clustering Methods
+
+We will compare average linkage and Ward.D2 rather than automatically adopting the proposed Ward.D2 method. Average linkage can operate directly on the calculated dissimilarities. Ward.D2 assumes Euclidean geomotry, which is not necessarily preserved when different pairs are compared across different sets of available features. Using it here is exploratory.
+
+#### Construct Hierarchical cLUSTERS
+
+Average linkage and Ward.D2 hierarchical clustering were compared to assess the influence of linkage selection on the resulting biological groupings.
+
+```{r}
+compare_group_linkage <- function(
+    distance_object,
+    k = 6
+) {
+  
+  average_cluster <- hclust(
+    distance_object,
+    method = "average"
+  )
+  
+  ward_cluster <- hclust(
+    distance_object,
+    method = "ward.D2"
+  )
+  
+  average_membership <- cutree(
+    average_cluster, k = k
+  )
+  
+  ward_membership <- cutree(
+    ward_cluster, k = k
+  )
+  
+  list(
+    average = average_cluster,
+    ward = ward_cluster,
+    average_membership = average_membership,
+    ward_membership = ward_membership
+  )
+}
+
+gene_linkage_result <- compare_group_linkage(
+  gene_group_distances$distance,
+  k = 6
+)
+
+model_linkage_result <- compare_group_linkage(
+  model_group_distances$distance,
+  k = 6
+)
+
+priority_linkage_result <- compare_group_linkage(
+  priority_group_distances$distance,
+  k = 2
+)
+```
+
+#### Compare Cluster Membership
+
+```{r}
+# Unrestricted gene-level cluster sizes
+
+table(gene_linkage_result$average_membership)
+
+table(gene_linkage_result$ward_membership)
+
+# Knockout model-level cluster sizes
+
+table(model_linkage_result$average_membership)
+
+table(model_linkage_result$ward_membership)
+
+# Research-priority cluster assignments
+
+priority_linkage_comparison <- data.frame(
+  
+  gene_accession_id =
+    names(priority_linkage_result$average_membership),
+  
+  average_cluster =
+    unname(priority_linkage_result$average_membership),
+  
+  ward_cluster =
+    unname(priority_linkage_result$ward_membership)
+  
+) |>
+  dplyr::left_join(
+    priority_gene_coverage |>
+      dplyr::select(
+        gene_accession_id,
+        gene_symbol
+      ),
+    by = "gene_accession_id"
+  )
+
+print(priority_linkage_comparison)
+```
+
+#### Assess Agreement between Clustering Methods
+
+Cluster numbers themselves are arbitrary, so we will compare whether pairs of biological units are place together under each method.
+
+```{r}
+compare_cluster_agreement <- function(result) {
+  
+  average_pairs <- outer(
+  result$average_membership,
+  result$average_membership,
+  "=="
+  )
+  
+  ward_pairs <- outer(
+  result$ward_membership,
+  result$ward_membership,
+  "=="
+  )
+  
+  pair_indices <- lower.tri(average_pairs)
+  
+  round(
+  mean(
+    average_pairs[pair_indices] ==
+      ward_pairs[pair_indices]
+  ) * 100,
+  2
+  )
+}
+
+linkage_agreement <- data.frame(
+
+aggregation_level = c(
+  "Gene",
+  "Knockout model",
+  "Research priority"
+),
+
+pairwise_agreement_percentage = c(
+  compare_cluster_agreement(gene_linkage_result),
+  compare_cluster_agreement(model_linkage_result),
+  compare_cluster_agreement(priority_linkage_result)
+)
+)
+
+print(linkage_agreement)
+```
+
+Findings of Hierarchical Clustering Comparison:
+
+| Cluster   | Gene: Average | Gene: Ward.D2 | Model: Average | Model: Ward.D2 |
+|-----------|---------------|---------------|----------------|----------------|
+| 1         | 492           | 393           | 501            | 407            |
+| 2         | 3             | 32            | 4              | 25             |
+| 3         | 1             | 24            | 3              | 30             |
+| 4         | 3             | 42            | 4              | 32             |
+| 5         | 1             | 4             | 4              | 13             |
+| 6         | 2             | 7             | 1              | 10             |
+| **Total** | **502**       | **502**       | **517**        | **517**        |
+
+Comparison of hierarchical clustering methods revealed cluster imbalance under average linkage, with 492 of 502 genes and 501 of 517 knockout models assigned to a single cluster. Ward.D2 generated more distributed cluster partitions, although dominant clusters remained. Pairwise cluster membership agreement was 66.21% and 68.74% at gene and knockout model levels, respectively.
+
+Complete agreement was observed for the four eligible research-priority genes, with Rhbdl2 independently clustered under both methods.
+
+#### Final Clustering Sensitivity Assessment
+
+Before selecting the final clustering methodology, we need to conduct one focused sensitivity assessment.
+
+Ward.D2 produces more distributed clusters, but balanced cluster sizes alone do not establish methodological superiority. We need to compare its missing-aware results against conventional Ward.D2 clustering using complete core-group profiles.
+
+#### Assess Complete-Core Clustering
+
+Clustering sensitivity to missing observations was evaluated by comparing complete-core Euclidean clustering with missing-aware clustering using all eleven phenotype groups. Both methods were evaluated using the same biological units to ensure a consistent comparison.
+
+```{r}
+complete_core_matrix <- gene_group_result$matrix[
+  ,
+  core_group_names,
+  drop = FALSE
+]
+
+complete_core_matrix <- complete_core_matrix[
+  complete.cases(complete_core_matrix),
+  ,
+  drop = FALSE
+]
+
+complete_all_group_matrix <- gene_group_result$matrix[
+  rownames(complete_core_matrix),
+  ,
+  drop = FALSE
+]
+
+complete_core_ward <- hclust(
+  dist(complete_core_matrix),
+  method = "ward.D2"
+)
+
+missing_aware_ward <- hclust(
+  dist(complete_all_group_matrix),
+  method = "ward.D2"
+)
+
+core_membership <- cutree(
+  complete_core_ward,
+  k = 6
+)
+
+all_group_membership <- cutree(
+  missing_aware_ward,
+  k = 6
+)
+
+core_pairs <- outer(
+  core_membership,
+  core_membership,
+  "=="
+)
+
+all_group_pairs <- outer(
+  all_group_membership,
+  all_group_membership,
+  "=="
+)
+
+pair_indices <- lower.tri(core_pairs)
+
+core_sensitivity_summary <- data.frame(
+  
+  biological_units =
+    nrow(complete_core_matrix),
+  
+  complete_core_features =
+    ncol(complete_core_matrix),
+  
+  all_group_features =
+    ncol(complete_all_group_matrix),
+  
+  pairwise_agreement_percentage = round(
+    mean(
+      core_pairs[pair_indices] ==
+        all_group_pairs[pair_indices]
+    ) * 100,
+    2
+  )
+)
+
+print(core_sensitivity_summary)
+
+table(core_membership)
+
+table(all_group_membership)
+```
+
+This comparison assesses sensitivity to both secondary-group inclusion and missingness; it does not isolate their individual effects.
+
+#### Assess Score Capping Sensitivity
+
+The influence of statistical score capping was evaluated by comparing hierarchical cluster assignments generated from capped and uncapped statistical profiles while maintaining identical biological units and phenotype groups.
+
+```{r}
+uncapped_gene_scores <- gene_group_scores |>
+  dplyr::mutate(
+    group_score = uncapped_score
+  )
+
+uncapped_gene_result <- build_group_clustering_matrix(
+  uncapped_gene_scores,
+  unit = "gene"
+)
+
+stopifnot(
+  identical(
+    dimnames(gene_group_result$matrix),
+    dimnames(uncapped_gene_result$matrix)
+  )
+)
+
+uncapped_ward <- hclust(
+  dist(uncapped_gene_result$matrix),
+  method = "ward.D2"
+)
+
+capped_membership <- gene_linkage_result$ward_membership
+
+uncapped_membership <- cutree(
+  uncapped_ward,
+  k = 6
+)
+
+capped_pairs <- outer(
+  capped_membership,
+  capped_membership,
+  "=="
+)
+
+uncapped_pairs <- outer(
+  uncapped_membership,
+  uncapped_membership,
+  "=="
+)
+
+pair_indices <- lower.tri(capped_pairs)
+
+score_cap_sensitivity <- data.frame(
+  
+  biological_units =
+    nrow(gene_group_result$matrix),
+  
+  capped_matrix_cells = sum(
+    uncapped_gene_result$matrix > group_score_cap,
+    na.rm = TRUE
+  ),
+  
+  pairwise_agreement_percentage = round(
+    mean(
+      capped_pairs[pair_indices] ==
+        uncapped_pairs[pair_indices]
+    ) * 100,
+    2
+  )
+)
+
+print(score_cap_sensitivity)
+
+table(uncapped_membership)
+```
+
+| Assessment | Biological units | Pairwise agreement |
+|----|----|----|
+| Complete-core versus missing-aware clustering | 133 genes | 77.49% |
+| Capped versus uncapped statistical scores | 502 genes | 79.32% |
+
+**Findings:**
+
+| Finding | Interpretation |
+|----|----|
+| 77.49% agreement between complete-core and all-group clustering | Cluster assignments are sensitive to secondary group inclusion and missing observations. |
+| 14 matrix cells affected by score capping | Capping changes relatively few individual scores. |
+| 79.32% agreement between capped and uncapped clustering | Extreme statistical scores can influence the wider clustering structure. |
+| 100% priority gene agreement across linkage methods | The four-gene comparison is consistent under both evaluated linkage methods. |
+
+Sensitivity assessment demonstrated 77.49% pairwise cluster membership agreement between complete-core and missing-aware all-group clustering across 133 genes. Comparison of capped and uncapped statistical profiles across 502 genes demonstrate 79.32% agreement, despite only 14 matrix cells being directly affected by score capping. These findings indicate that cluster assignments are sensitive to analytical settings, supporting transparent reporting of methodological choices and cautious biological interpretation.
+
+### Final Methodological Decisions
+
+Ward.D2 is the default exploratory clustering method, in accordance with the group proposal, whilst making average linkage available as an alternative.
+
+Ward.D2 with missing-aware distances must be explicitly describes as an approximation, rather than conventional minimum-variance Ward clustering. The sensitivity results do not demonstrate that either linkage method is biologically superior.
+
+### Interactive Phenotype-Group Heatmap Development.
+
+- We simply need to adapt the developed dendrogram coordinate function, interactive tooltips, cluster annotations and PHENOME colour palette to the new group-level matrices.
+
+#### Prepare Clustered Heatmap Data
+
+- We will begin with the four phenotype-group genes because this smaller matrix makes it easier to validate the heatmap, missing cells and dendrogram alignment before displaying hundreds of knockout models.
+
+- Research-priority phenotype-group scores were reordered according to the heirarchical clustering dendrogram. Gene accession identifiers were linked to gene symbols, and cluster membership was retained for subsequent heatmap annotation.
+
+```{r}
+group_heatmap_cluster <- priority_linkage_result$ward
+
+group_heatmap_order <- group_heatmap_cluster$labels[
+  group_heatmap_cluster$order
+]
+
+group_heatmap_matrix <- priority_group_result$matrix[
+  group_heatmap_order,
+  ,
+  drop = FALSE
+]
+
+group_heatmap_labels <- priority_gene_coverage$gene_symbol[
+  match(
+    rownames(group_heatmap_matrix),
+    priority_gene_coverage$gene_accession_id
+  )
+]
+
+group_heatmap_assignments <- cutree(
+  group_heatmap_cluster,
+  k = 2
+)[rownames(group_heatmap_matrix)]
+
+print(group_heatmap_labels)
+
+print(group_heatmap_assignments)
+
+print(group_heatmap_matrix)
+```
+
+#### Develop Interactive Heatmap Tooltips
+
+Interactive tooltips were constructed to display gene identity, phenotype group, cluster membership, minimum p-value, adjusted p-value, number of contributing tests and group-level statistical score. Unavailable scores were explicitly distinguished from observed zero scores.
+
+```{r}
+group_heatmap_tooltips <- matrix(
+  "",
+  nrow = nrow(group_heatmap_matrix),
+  ncol = ncol(group_heatmap_matrix)
+)
+
+for (i in seq_len(nrow(group_heatmap_matrix))) {
+  
+  for (j in seq_len(ncol(group_heatmap_matrix))) {
+    
+    gene_id <- rownames(group_heatmap_matrix)[i]
+    group <- colnames(group_heatmap_matrix)[j]
+    
+    cell <- priority_group_result$scores |>
+      dplyr::filter(
+        gene_accession_id == gene_id,
+        group_name == group
+      )
+    
+    heading <- paste0(
+      "Gene: ", group_heatmap_labels[i],
+      "<br>Accession: ", gene_id,
+      "<br>Cluster: ", group_heatmap_assignments[i],
+      "<br>Phenotype group: ", group
+    )
+    
+    group_heatmap_tooltips[i, j] <-
+      if (nrow(cell) == 0) {
+        
+        paste0(
+          heading,
+          "<br>Score: Unavailable",
+          "<br>No eligible statistical score"
+        )
+        
+      } else {
+        
+        paste0(
+          heading,
+          "<br>Score: ", round(cell$group_score, 4),
+          "<br>Minimum p-value: ",
+          format(cell$min_p, scientific = TRUE, digits = 4),
+          "<br>Adjusted p-value: ",
+          format(cell$adjusted_p, scientific = TRUE, digits = 4),
+          "<br>Contributing tests: ", cell$n_tests,
+          "<br>Unique parameters: ", cell$unique_parameters
+        )
+      }
+  }
+}
+```
+
+Grey cells will mean no eligible statistical score, rather than necessarily meaning that the phenotype group was never tested, accounting for the exclusion of missing and reported-zero p-values.
+
+#### Construct Initial Interactive Heatmap
+
+An interactive Plotly heatmap was developed using a sequential teal colour scale representing group-level statistical evidence. Unavailable scores were displayed in grey to distinguish missing statistical information from observed scores of zero. The temporary value of -1 is used exclusively for grey-cell colouring. It doesn't replace missing values in the analytical matrix or contribute to distance calculations.
+
+```{r}
+# Create a display-only matrix for missing-value colouring
+
+group_display_matrix <- group_heatmap_matrix
+
+group_display_matrix[
+  is.na(group_display_matrix)
+] <- -1
+
+# PHENOME colour scale
+
+group_colour_scale <- list(
+  list(0, "#D5D5D5"),
+  list(0.090908, "#D5D5D5"),
+  list(1 / 11, "#F2F4F7"),
+  list(2 / 11, "#DCEBEB"),
+  list(3 / 11, "#A7CECF"),
+  list(5 / 11, "#65A9AB"),
+  list(7 / 11, "#237C80"),
+  list(1, "#142B40")
+)
+
+group_heatmap <- plotly::plot_ly(
+  
+  x = colnames(group_heatmap_matrix),
+  
+  y = paste0(
+    group_heatmap_labels,
+    " (C",
+    group_heatmap_assignments,
+    ")"
+  ),
+  
+  z = group_display_matrix,
+  
+  type = "heatmap",
+  
+  colorscale = group_colour_scale,
+  
+  zmin = -1,
+  zmax = 10,
+  
+  text = group_heatmap_tooltips,
+  hoverinfo = "text",
+  
+  xgap = 3,
+  ygap = 3,
+  
+  colorbar = list(
+    title = "Score",
+    tickvals = c(0, 2, 4, 6, 8, 10),
+    thickness = 12
+  )
+  
+) |>
+  plotly::layout(
+    
+    title = list(
+      text = "Research-Priority Phenotype Group Profiles"
+    ),
+    
+    xaxis = list(
+      title = "",
+      tickangle = -45
+    ),
+    
+    yaxis = list(
+      title = "",
+      autorange = "reversed"
+    ),
+    
+    font = list(
+      family = "Arial",
+      color = "#142B40",
+      size = 11
+    ),
+    
+    margin = list(
+      l = 100,
+      r = 80,
+      t = 70,
+      b = 220
+    ),
+    
+    height = 450
+  )
+
+group_heatmap
+```
+
+The initial interactive phenotype-group heatmap successfully displayed the statistical profiles of the four eligible research-priority genes across eleven phenotype groups. Unavailable scores were visually distinguished from observed zero scores, whilst hierarchical ordering and cluster membership labels supported comparative interpretation. Further visual refinements were identified to improve label readability, colour scale presentation and dendrogram integration.
+
+#### Dendrogram and Cluster Annotation Integration
+
+The interactive heatmap was refined through integration of the hierarchical clustering dendrogram, colour-coded cluster annotations, abbreviated phenotype group labels and an improved statistical score legend. Full phenotype group names were retained within interactive tooltips.
+
+#### Prepare Visualisation Components
+
+```{r}
+group_row_positions <- setNames(
+  seq_len(nrow(group_heatmap_matrix)),
+  rownames(group_heatmap_matrix)
+)
+
+group_dendrogram_coordinates <-
+  get_dendrogram_coordinates(
+    as.dendrogram(group_heatmap_cluster),
+    group_row_positions
+  )
+
+group_short_labels <- c(
+  "Weight",
+  "Images",
+  "Brain",
+  "Haematology<br>and immunity",
+  "Behaviour",
+  "Clinical<br>chemistry",
+  "Cardiovascular<br>and respiratory",
+  "Pathology",
+  "Dysmorphology",
+  "Hearing",
+  "Viability<br>and fertility"
+)
+
+group_cluster_colours <- c(
+  "1" = "#237C80",
+  "2" = "#C28B52"
+)
+
+group_y_range <- c(
+  nrow(group_heatmap_matrix) + 0.5,
+  0.5
+)
+```
+
+#### Construct Dendrogram and Cluster Strip
+
+```{r}
+group_dendrogram_plot <- plotly::plot_ly(
+  data = group_dendrogram_coordinates
+) |>
+  plotly::add_segments(
+    x = ~x,
+    y = ~y,
+    xend = ~xend,
+    yend = ~yend,
+    line = list(
+      color = "#64748B",
+      width = 1.5
+    ),
+    hoverinfo = "skip",
+    showlegend = FALSE
+  ) |>
+  plotly::layout(
+    xaxis = list(
+      autorange = "reversed",
+      visible = FALSE
+    ),
+    yaxis = list(
+      range = group_y_range,
+      visible = FALSE
+    )
+  )
+
+group_cluster_strip <- plotly::plot_ly(
+  x = rep(1, nrow(group_heatmap_matrix)),
+  y = seq_len(nrow(group_heatmap_matrix)),
+  type = "scatter",
+  mode = "markers",
+  marker = list(
+    symbol = "square",
+    size = 16,
+    color = unname(
+      group_cluster_colours[
+        as.character(group_heatmap_assignments)
+      ]
+    )
+  ),
+  text = paste0(
+    group_heatmap_labels,
+    "<br>Cluster: ",
+    group_heatmap_assignments
+  ),
+  hoverinfo = "text",
+  showlegend = FALSE
+) |>
+  plotly::layout(
+    xaxis = list(
+      visible = FALSE,
+      range = c(0.5, 1.5)
+    ),
+    yaxis = list(
+      visible = FALSE,
+      range = group_y_range
+    )
+  )
+
+stopifnot(
+  exists("group_dendrogram_plot"),
+  exists("group_cluster_strip")
+)
+
+print("Dendrogram and cluster strip successfully created.")
+```
+
+#### Construct Refined Interactive Heatmap
+
+```{r}
+# Construct the refined statistical heatmap
+group_score_plot <- plotly::plot_ly(
+  x = seq_len(ncol(group_heatmap_matrix)),
+  y = seq_len(nrow(group_heatmap_matrix)),
+  z = group_display_matrix,
+  type = "heatmap",
+  colorscale = group_colour_scale,
+  zmin = -1,
+  zmax = 10,
+  text = group_heatmap_tooltips,
+  hoverinfo = "text",
+  xgap = 3,
+  ygap = 3,
+  colorbar = list(
+    title = "Score",
+    tickvals = c(0, 2, 4, 6, 8, 10),
+    thickness = 12,
+    x = 1,
+    xpad = 110,
+    y = 0.5,
+    xref = "paper",
+    yref = "paper",
+    xanchor = "left",
+    yanchor = "middle",
+    len = 0.85,
+    lenmode = "fraction"
+  )
+) |>
+  plotly::layout(
+    xaxis = list(
+      tickmode = "array",
+      tickvals = seq_len(ncol(group_heatmap_matrix)),
+      ticktext = group_short_labels,
+      tickangle = -45,
+      title = ""
+    ),
+    yaxis = list(
+      tickmode = "array",
+      tickvals = seq_len(nrow(group_heatmap_matrix)),
+      ticktext = paste0(
+        group_heatmap_labels,
+        " (C",
+        group_heatmap_assignments,
+        ")"
+      ),
+      range = group_y_range,
+      side = "right",
+      title = ""
+    )
+  )
+
+# Combine all three visualisation components
+final_group_heatmap <- plotly::subplot(
+  group_dendrogram_plot,
+  group_cluster_strip,
+  group_score_plot,
+  nrows = 1,
+  widths = c(0.15, 0.05, 0.80),
+  margin = 0.01,
+  shareY = FALSE
+) |>
+  plotly::layout(
+    title = list(
+      text = "Research-Priority Phenotype Group Profiles"
+    ),
+    font = list(
+      family = "Arial",
+      color = "#142B40",
+      size = 11
+    ),
+    paper_bgcolor = "#FFFFFF",
+    plot_bgcolor = "#FFFFFF",
+    showlegend = FALSE,
+    height = 600,
+    margin = list(
+      l = 30,
+      r = 200,
+      t = 75,
+      b = 200
+    )
+  )
+
+final_group_heatmap
+```
+
+```{r}
+htmlwidgets::saveWidget(
+  final_group_heatmap,
+  file = "group_heatmap_preview.html",
+  selfcontained = FALSE
+)
+
+browseURL(
+  normalizePath("group_heatmap_preview.html")
+)
+```
+
+The refined interactive heatmap successfully integrated heirarchical dendrograms, colour-coded cluster annotations and abbreviated phenotype group labels. Unavailable statistical scores were distinguished from observed zero scores using grey shading. External browser testing confirmed successful rendering of all phenotype groups, gene labels, and visualisation components without clipping, resolving display limitations encountered within the Quarto preview environment.
+
+### Generalised Interactive Heatmap Function
+
+The current heatmap works for the four eligible research-priority genes. We need to make it reusable so that it automatically adapts to different biological sections and clustering settings.
+
+The generalised function will support:
+
+- Gene-level and knockout model-level profiles.
+
+- Unrestricted and research-priority modes.
+
+- Dynamic cluster membership colours.
+
+- Adjustable number of clusters.
+
+- Interactive tooltips containing the underlying statistical information/
+
+- Automatic plot dimensions and label visibility for larger populations.
+
+We will preserve the working heatmap design, including the dendrogram, teal colour scale and grey unavailable cells.
+
+#### Develop Generalised Heatmap Function
+
+The validated heatmap prototype was generalised into a reusable plotting function supporting variable biological populations, aggregation levels and hierarchical cluster assignments. Dynamic plot dimensions, phenotype group labels and interactive statistical tooltips were incorporated to accomodate larger clustering matrices whilst maintaining visual clarity.
+
+```{r}
+plot_group_clustering_heatmap <- function(
+    result,
+    cluster_object,
+    k = 6,
+    unit = c("gene", "model"),
+    plot_title = "Phenotype Group Clustering"
+) {
+  
+  unit <- match.arg(unit)
+  
+  # 1. Determine hierarchical row ordering
+  
+  row_order <- cluster_object$labels[
+    cluster_object$order
+  ]
+  
+  score_matrix <- result$matrix[
+    row_order,
+    ,
+    drop = FALSE
+  ]
+  
+  nr <- nrow(score_matrix)
+  nc <- ncol(score_matrix)
+  
+  stopifnot(
+    k >= 2,
+    k <= nr,
+    setequal(
+      cluster_object$labels,
+      rownames(result$matrix)
+    )
+  )
+  
+  assignments <- cutree(
+    cluster_object,
+    k = k
+  )[rownames(score_matrix)]
+  
+  # 2. Retrieve biological identifiers
+  
+  identifiers <- result$scores |>
+    dplyr::distinct(
+      unit_id,
+      gene_accession_id,
+      gene_symbol
+    )
+  
+  identifiers <- identifiers[
+    match(row_order, identifiers$unit_id),
+    ,
+    drop = FALSE
+  ]
+  
+  row_labels <- identifiers$gene_symbol
+  
+  if (unit == "model") {
+    
+    model_identifiers <- result$scores |>
+      dplyr::distinct(
+        unit_id,
+        model_label
+      )
+    
+    row_labels <- model_identifiers$model_label[
+      match(
+        row_order,
+        model_identifiers$unit_id
+      )
+    ]
+  }
+  
+  # 3. Define dynamic phenotype group labels
+  
+  short_labels <- c(
+    "Weight" = "Weight",
+    "Images" = "Images",
+    "Brain" = "Brain",
+    "Haematology and immunophenotyping" =
+      "Haem. &<br>immunity",
+    "Behaviour" = "Behaviour",
+    "Clinical chemistry and metabolism" =
+      "Clinical<br>chemistry",
+    "Cardiovascular and respiratory" =
+      "Cardio-<br>respiratory",
+    "Pathology" = "Pathology",
+    "Dysmorphology and general observation" =
+      "Dysmorph.",
+    "Hearing" = "Hearing",
+    "Viability and fertility" =
+      "Viability &<br>fertility"
+  )
+  
+  phenotype_labels <- unname(
+    short_labels[colnames(score_matrix)]
+  )
+  
+  # 4. Generate dynamic cluster colours
+  
+  cluster_palette <- c(
+    "#237C80",
+    "#C28B52",
+    "#75658F",
+    "#477FAD",
+    "#729D75",
+    "#926D60",
+    "#D17C8C",
+    "#64748B",
+    "#A3A653",
+    "#A17BBF"
+  )
+  
+  cluster_colours <- setNames(
+    grDevices::colorRampPalette(
+      cluster_palette
+    )(k),
+    seq_len(k)
+  )
+  
+  # 5. Construct interactive tooltip information
+  
+  tooltip_data <- expand.grid(
+    unit_id = rownames(score_matrix),
+    group_name = colnames(score_matrix),
+    stringsAsFactors = FALSE
+  ) |>
+    dplyr::left_join(
+      result$scores |>
+        dplyr::select(
+          unit_id,
+          group_name,
+          group_score,
+          min_p,
+          adjusted_p,
+          n_tests,
+          unique_parameters
+        ),
+      by = c("unit_id", "group_name")
+    )
+  
+  tooltip_row_index <- match(
+    tooltip_data$unit_id,
+    rownames(score_matrix)
+  )
+  
+  tooltip_heading <- paste0(
+    "Gene: ",
+    identifiers$gene_symbol[tooltip_row_index],
+    "<br>Accession: ",
+    identifiers$gene_accession_id[tooltip_row_index],
+    "<br>Cluster: ",
+    assignments[tooltip_row_index],
+    "<br>Phenotype group: ",
+    tooltip_data$group_name
+  )
+  
+  if (unit == "model") {
+    
+    tooltip_heading <- paste0(
+      tooltip_heading,
+      "<br>Model: ",
+      htmltools::htmlEscape(
+        row_labels[tooltip_row_index]
+      )
+    )
+  }
+  
+  tooltip_text <- ifelse(
+    
+    is.na(tooltip_data$group_score),
+    
+    paste0(
+      tooltip_heading,
+      "<br>Score: Unavailable",
+      "<br>No eligible statistical score"
+    ),
+    
+    paste0(
+      tooltip_heading,
+      "<br>Score: ",
+      round(tooltip_data$group_score, 4),
+      "<br>Minimum p-value: ",
+      formatC(
+        tooltip_data$min_p,
+        format = "e",
+        digits = 3
+      ),
+      "<br>Adjusted p-value: ",
+      formatC(
+        tooltip_data$adjusted_p,
+        format = "e",
+        digits = 3
+      ),
+      "<br>Contributing tests: ",
+      tooltip_data$n_tests,
+      "<br>Unique parameters: ",
+      tooltip_data$unique_parameters
+    )
+  )
+  
+  tooltip_matrix <- matrix(
+    tooltip_text,
+    nrow = nr,
+    ncol = nc
+  )
+  
+  # 6. Preserve missing scores in the analytical matrix
+  
+  display_matrix <- score_matrix
+  
+  display_matrix[
+    is.na(display_matrix)
+  ] <- -1
+  
+  # 7. Define the PHENOME colour scale
+  
+  colour_scale <- list(
+    list(0, "#D5D5D5"),
+    list(0.090908, "#D5D5D5"),
+    list(1 / 11, "#F2F4F7"),
+    list(2 / 11, "#DCEBEB"),
+    list(3 / 11, "#A7CECF"),
+    list(5 / 11, "#65A9AB"),
+    list(7 / 11, "#237C80"),
+    list(1, "#142B40")
+  )
+  
+  # 8. Generate dendrogram coordinates
+  
+  row_positions <- setNames(
+    seq_len(nr),
+    rownames(score_matrix)
+  )
+  
+  dendrogram_coordinates <-
+    get_dendrogram_coordinates(
+      as.dendrogram(cluster_object),
+      row_positions
+    )
+  
+  y_range <- c(nr + 0.5, 0.5)
+  
+  # Combine branches into a single line trace
+  
+  dendrogram_x <- as.vector(
+    rbind(
+      dendrogram_coordinates$x,
+      dendrogram_coordinates$xend,
+      NA_real_
+    )
+  )
+  
+  dendrogram_y <- as.vector(
+    rbind(
+      dendrogram_coordinates$y,
+      dendrogram_coordinates$yend,
+      NA_real_
+    )
+  )
+  
+  # 9. Construct dendrogram
+  
+  dendrogram_plot <- plotly::plot_ly(
+    x = dendrogram_x,
+    y = dendrogram_y,
+    type = "scatter",
+    mode = "lines",
+    line = list(
+      color = "#64748B",
+      width = 1
+    ),
+    connectgaps = FALSE,
+    hoverinfo = "skip",
+    showlegend = FALSE
+  ) |>
+    plotly::layout(
+      xaxis = list(
+        autorange = "reversed",
+        visible = FALSE
+      ),
+      yaxis = list(
+        range = y_range,
+        visible = FALSE
+      )
+    )
+  
+  # 10. Construct continuous cluster annotation strip
+  
+  strip_scale <- unlist(
+    lapply(seq_len(k), function(i) {
+      
+      list(
+        list(
+          (i - 1) / k,
+          unname(cluster_colours[i])
+        ),
+        list(
+          i / k,
+          unname(cluster_colours[i])
+        )
+      )
+    }),
+    recursive = FALSE
+  )
+  
+  cluster_strip <- plotly::plot_ly(
+    x = 1,
+    y = seq_len(nr),
+    z = matrix(
+      unname(assignments),
+      ncol = 1
+    ),
+    type = "heatmap",
+    colorscale = strip_scale,
+    zmin = 0.5,
+    zmax = k + 0.5,
+    showscale = FALSE,
+    text = matrix(
+      paste0(
+        identifiers$gene_symbol,
+        "<br>Cluster: ",
+        assignments
+      ),
+      ncol = 1
+    ),
+    hoverinfo = "text",
+    ygap = if (nr <= 60) 2 else 0
+  ) |>
+    plotly::layout(
+      xaxis = list(
+        visible = FALSE,
+        range = c(0.5, 1.5)
+      ),
+      yaxis = list(
+        range = y_range,
+        visible = FALSE
+      )
+    )
+  
+  # 11. Construct phenotype-group heatmap
+  
+  heatmap_plot <- plotly::plot_ly(
+    x = seq_len(nc),
+    y = seq_len(nr),
+    z = display_matrix,
+    type = "heatmap",
+    colorscale = colour_scale,
+    zmin = -1,
+    zmax = 10,
+    text = tooltip_matrix,
+    hoverinfo = "text",
+    xgap = 2,
+    ygap = if (nr <= 60) 2 else 0
+  ) |>
+    plotly::layout(
+      xaxis = list(
+        tickmode = "array",
+        tickvals = seq_len(nc),
+        ticktext = phenotype_labels,
+        tickangle = 0,
+        title = ""
+      ),
+      yaxis = list(
+        range = y_range,
+        side = "right",
+        showticklabels = nr <= 60,
+        title = ""
+      )
+    )
+  
+  # 12. Combine visualisation components
+  
+  final_plot <- plotly::subplot(
+    dendrogram_plot,
+    cluster_strip,
+    heatmap_plot,
+    widths = c(0.15, 0.025, 0.825),
+    shareY = FALSE,
+    margin = 0.01
+  )
+  
+  final_plot <- plotly::plotly_build(
+    final_plot
+  )
+  
+  # Identify the main statistical heatmap
+  
+  heatmap_indices <- which(
+    vapply(
+      final_plot$x$data,
+      function(trace) {
+        identical(trace$type, "heatmap")
+      },
+      logical(1)
+    )
+  )
+  
+  stopifnot(length(heatmap_indices) == 2)
+  
+  main_trace <- tail(heatmap_indices, 1)
+  
+  # 13. Configure statistical colour bar
+  
+  final_plot$x$data[[main_trace]]$colorbar <- list(
+    x = if (nr <= 60) 1.14 else 1.02,
+    y = 0.54,
+    xanchor = "left",
+    len = 0.68,
+    thickness = 13,
+    tickvals = c(-1, 0, 2, 4, 6, 8, 10),
+    ticktext = c("NA", "0", "2", "4", "6", "8", "10"),
+    tickfont = list(size = 10),
+    title = list(
+      text = "Score",
+      side = "top"
+    )
+  )
+  
+  # 14. Configure panel alignment
+  
+  final_plot$x$layout$xaxis$domain <-
+    c(0, 0.13)
+  
+  final_plot$x$layout$xaxis2$domain <-
+    c(0.14, 0.165)
+  
+  final_plot$x$layout$xaxis3$domain <-
+    c(0.18, 1)
+  
+  for (axis in c("yaxis", "yaxis2", "yaxis3")) {
+    
+    final_plot$x$layout[[axis]]$domain <-
+      c(0.12, 0.95)
+    
+    final_plot$x$layout[[axis]]$range <-
+      y_range
+    
+    final_plot$x$layout[[axis]]$showgrid <-
+      FALSE
+  }
+  
+  # 15. Configure phenotype group labels
+  
+  final_plot$x$layout$xaxis3$tickmode <-
+    "array"
+  
+  final_plot$x$layout$xaxis3$tickvals <-
+    seq_len(nc)
+  
+  final_plot$x$layout$xaxis3$ticktext <-
+    phenotype_labels
+  
+  final_plot$x$layout$xaxis3$tickangle <- 0
+  
+  final_plot$x$layout$xaxis3$tickfont <-
+    list(size = 10)
+  
+  final_plot$x$layout$xaxis3$range <-
+    c(0.5, nc + 0.5)
+  
+  final_plot$x$layout$xaxis3$showgrid <-
+    FALSE
+  
+  final_plot$x$layout$xaxis3$title <- ""
+  
+  # 16. Configure biological row labels
+  
+  final_plot$x$layout$yaxis3$tickmode <-
+    "array"
+  
+  final_plot$x$layout$yaxis3$tickvals <-
+    seq_len(nr)
+  
+  final_plot$x$layout$yaxis3$ticktext <-
+    paste0(
+      htmltools::htmlEscape(row_labels),
+      " (C",
+      assignments,
+      ")"
+    )
+  
+  final_plot$x$layout$yaxis3$side <- "right"
+  
+  final_plot$x$layout$yaxis3$showticklabels <-
+    nr <= 60
+  
+  final_plot$x$layout$yaxis3$tickfont <-
+    list(size = 10)
+  
+  final_plot$x$layout$yaxis3$title <- ""
+  
+  # 17. Apply dynamic plot dimensions
+  
+  plot_height <- max(
+    580,
+    nr * 3 + 180
+  )
+  
+  plot_width <- if (
+    unit == "model" && nr <= 60
+  ) {
+    1400
+  } else {
+    1100
+  }
+  
+  right_margin <- if (nr > 60) {
+    100
+  } else if (unit == "model") {
+    400
+  } else {
+    220
+  }
+  
+  final_plot$x$layout$width <- plot_width
+  
+  final_plot$x$layout$height <- plot_height
+  
+  final_plot$x$layout$autosize <- FALSE
+  
+  final_plot$x$layout$margin <- list(
+    l = 30,
+    r = right_margin,
+    t = 80,
+    b = 100,
+    autoexpand = FALSE
+  )
+  
+  final_plot$x$layout$title <- list(
+    text = plot_title,
+    x = 0.5,
+    font = list(size = 18)
+  )
+  
+  final_plot$x$layout$font <- list(
+    family = "Arial",
+    size = 11,
+    color = "#142B40"
+  )
+  
+  final_plot$x$layout$paper_bgcolor <- "#FFFFFF"
+  
+  final_plot$x$layout$plot_bgcolor <- "#FFFFFF"
+  
+  final_plot$x$layout$annotations <- NULL
+  
+  final_plot$x$layout$showlegend <- FALSE
+  
+  final_plot$width <- plot_width
+  
+  final_plot$height <- plot_height
+  
+  final_plot
+}
+```
+
+Individual cluster squares have been replaced with a continuous cluster annotation strip, which is more sutiable when displaying hundreds of genes. Tooltip generation is nwo vectorised rather than using nested loops to repeatedly filter the dataset. This should improve performance when constructing larger heatmaps.
+
+#### Test Research-Priority Clustering
+
+The generalised plotting function was evaluated using the four eligible research-priority genes to assess consistency with the previously validated heatmap prototype.
+
+```{r}
+dynamic_priority_group_heatmap <-
+  plot_group_clustering_heatmap(
+    result = priority_group_result,
+    cluster_object = priority_linkage_result$ward,
+    k = 2,
+    unit = "gene",
+    plot_title =
+      "Research-Priority Phenotype Group Clustering"
+  )
+
+dynamic_priority_group_heatmap
+```
+
+#### Test Unrestricted Clustering
+
+The generalised plotting function was evaluated using unrestricted gene-level and knockout model-level matrices to assess scalability and visualisation consistency across larger biological populations.
+
+```{r}
+# Unrestricted gene-level heatmap
+
+dynamic_gene_group_heatmap <-
+  plot_group_clustering_heatmap(
+    result = gene_group_result,
+    cluster_object = gene_linkage_result$ward,
+    k = 6,
+    unit = "gene",
+    plot_title =
+      "Gene Clustering by Phenotype Group"
+  )
+
+# Unrestricted knockout model-level heatmap
+
+dynamic_model_group_heatmap <-
+  plot_group_clustering_heatmap(
+    result = model_group_result,
+    cluster_object = model_linkage_result$ward,
+    k = 6,
+    unit = "model",
+    plot_title =
+      "Knockout Model Clustering by Phenotype Group"
+  )
+
+dynamic_model_group_heatmap
+```
+
+```{r}
+dynamic_heatmap_checks <- c(
+  
+  priority_heatmap_created =
+    inherits(
+      dynamic_priority_group_heatmap,
+      "plotly"
+    ),
+  
+  gene_heatmap_created =
+    inherits(
+      dynamic_gene_group_heatmap,
+      "plotly"
+    ),
+  
+  model_heatmap_created =
+    inherits(
+      dynamic_model_group_heatmap,
+      "plotly"
+    ),
+  
+  priority_assignments_preserved =
+    length(
+      priority_linkage_result$ward_membership
+    ) == 4,
+  
+  gene_assignments_preserved =
+    length(
+      gene_linkage_result$ward_membership
+    ) == 502,
+  
+  model_assignments_preserved =
+    length(
+      model_linkage_result$ward_membership
+    ) == 517,
+  
+  missing_scores_preserved =
+    anyNA(gene_group_result$matrix) &&
+    anyNA(model_group_result$matrix)
+)
+
+print(dynamic_heatmap_checks)
+
+stopifnot(all(dynamic_heatmap_checks))
+```
+
+The generalised interactive heatmap successfully accommodated large-scale knockout model clustering, displaying 517 eligible models across eleven phenotype groups and six hierarchical clusters. Dendrogram alignment, cluster annotation, statistical colour scaling and missing-score representation were maintained within the expanded visualisation. All seven computational checks passed, and external visual assessment confirmed successful large-scale rendering.
+
+## Part III – Shiny Integration
+
+### Consolidation of Reusable Analytical Functions
+
+| File | Changes |
+|----|----|
+| `R/data_functions.R` | Consolidate the validated clustering methodology and reusable heatmap functions. |
+| `app.R` | Introduce Gene Clustering, independent filters, overview and detailed viewing modes, summaries and downloads. |
+| `www/styles.css` | Implement responsive heatmap sizing and internal scrolling. |
+
+The validated phenotype-group clustering methodology was consolidated into reusable R functions to support integration within the interactive Shiny application. Existing gene-specific and phenotype-specific analytical functions were retained. Group mapping, statistical aggregation, coverage filtering, hierarchical clustering and interactive heatmap generation were incorporated using reproducible project-relative dependencies.
+
+#### Update R/data_functions.R
+
+It now has nine organised sections. It also has heatmap improvements. For example, the previous prototype had 1731 px, it now has 560 px. The plot width is responsive, it has a dedicated viewing mode, is available without reclustering, the excessive row tick marks are hidden in large overviews, the model labels are compact in gene labels, full model on hover, and the browser zoom is designed to work at normal zoom.
+
+| Section | Functionality                                           |
+|---------|---------------------------------------------------------|
+| 1       | Source data import and preparation                      |
+| 2       | Existing Gene Explorer functions                        |
+| 3       | Existing Phenotype Explorer functions                   |
+| 4       | Phenotype group reference validation and integration    |
+| 5       | Gene-level and model-level statistical scoring          |
+| 6       | Coverage assessment and dynamic matrix construction     |
+| 7       | Hierarchical clustering and supporting summaries        |
+| 8       | Dendrogram coordinates, cluster colours and plot sizing |
+| 9       | Generalised interactive heatmap                         |
+
+The internal scroll container will be implemented in app.R and styles.css. The reusable plotting function alone does not create that container.
+
+#### Validate Consolidated Analytical Functions
+
+The consolidated analytical functions were evaluated using independently imported source data and phenotype group reference files. Generated statistical profiles, coverage-based matrices, and heirarchical cluster relationships were compared against the validated reference results established in Part II.
+
+```{r}
+source("R/data_functions.R")
+
+exists("load_group_reference", mode = "function")
+```
+
+```{r}
+# Check required dependencies
+
+required_app_packages <- c(
+  "shiny",
+  "bslib",
+  "plotly",
+  "DT",
+  "dplyr",
+  "tidyr",
+  "ggplot2",
+  "htmltools"
+)
+
+missing_app_packages <- required_app_packages[
+  !vapply(
+    required_app_packages,
+    requireNamespace,
+    logical(1),
+    quietly = TRUE
+  )
+]
+
+if (length(missing_app_packages) > 0) {
+  
+  stop(
+    paste(
+      "Missing packages:",
+      paste(missing_app_packages, collapse = ", ")
+    )
+  )
+}
+
+# Load consolidated functions
+
+source("R/data_functions.R")
+
+# Independently import source data
+
+integration_data <- prepare_data(
+  load_data("Group14_Cleaned_Imputed_Dataset.csv"),
+  alpha = 0.0001
+)
+
+# Import group references
+
+integration_reference <- load_group_reference()
+
+# Prepare eligible group records
+
+integration_groups <- prepare_group_data(
+  integration_data,
+  integration_reference
+)
+
+# Generate statistical scores
+
+integration_gene_scores <- aggregate_group_scores(
+  integration_groups$eligible,
+  unit = "gene"
+)
+
+integration_model_scores <- aggregate_group_scores(
+  integration_groups$eligible,
+  unit = "model"
+)
+
+# Generate clustering matrices
+
+integration_gene_matrix <- build_group_clustering_matrix(
+  integration_gene_scores,
+  group_order = integration_reference$group_order,
+  unit = "gene",
+  biological_reference = integration_data
+)
+
+integration_model_matrix <- build_group_clustering_matrix(
+  integration_model_scores,
+  group_order = integration_reference$group_order,
+  unit = "model",
+  biological_reference = integration_data
+)
+
+# Independently retrieve research-priority genes
+
+integration_priority_panel <- read.csv(
+  file.path(
+    "config",
+    "original_genes_of_interest.csv"
+  ),
+  stringsAsFactors = FALSE
+)
+
+integration_priority_ids <- unique(
+  integration_data$gene_accession_id[
+    integration_data$gene_symbol %in%
+      integration_priority_panel$gene_symbol
+  ]
+)
+
+# Construct priority matrix
+
+integration_priority_matrix <-
+  build_group_clustering_matrix(
+    integration_gene_scores,
+    group_order = integration_reference$group_order,
+    unit = "gene",
+    selected_gene_ids = integration_priority_ids,
+    biological_reference = integration_data
+  )
+
+# Perform hierarchical clustering
+
+integration_model_clusters <- run_group_clustering(
+  integration_model_matrix,
+  k = 6
+)
+
+integration_priority_clusters <- run_group_clustering(
+  integration_priority_matrix,
+  k = 2
+)
+
+# Validate reference results
+
+integration_checks <- c(
+  
+  original_records_preserved =
+    nrow(integration_data) == 28660,
+  
+  correct_group_count =
+    nrow(integration_reference$groups) == 11,
+  
+  correct_membership_count =
+    nrow(integration_reference$members) == 4057,
+  
+  correct_eligible_records =
+    nrow(integration_groups$eligible) == 26373,
+  
+  correct_gene_group_combinations =
+    nrow(integration_gene_scores) == 11191,
+  
+  correct_model_group_combinations =
+    nrow(integration_model_scores) == 11605,
+  
+  correct_gene_matrix =
+    all(
+      dim(integration_gene_matrix$matrix) ==
+        c(502, 11)
+    ),
+  
+  correct_model_matrix =
+    all(
+      dim(integration_model_matrix$matrix) ==
+        c(517, 11)
+    ),
+  
+  correct_priority_matrix =
+    all(
+      dim(integration_priority_matrix$matrix) ==
+        c(4, 11)
+    ),
+  
+  all_priority_genes_accounted_for =
+    nrow(integration_priority_matrix$coverage) == 5,
+  
+  correct_model_cluster_count =
+    length(
+      unique(integration_model_clusters$assignments)
+    ) == 6,
+  
+  correct_priority_cluster_count =
+    length(
+      unique(integration_priority_clusters$assignments)
+    ) == 2,
+  
+  missing_scores_preserved =
+    anyNA(integration_model_matrix$matrix)
+)
+
+print(integration_checks)
+
+stopifnot(all(integration_checks))
+```
+
+```{r}
+stopifnot(
+  isTRUE(all.equal(
+    integration_gene_matrix$matrix,
+    gene_group_result$matrix,
+    tolerance = 1e-10
+  )),
+  
+  isTRUE(all.equal(
+    integration_model_matrix$matrix,
+    model_group_result$matrix,
+    tolerance = 1e-10
+  )),
+  
+  isTRUE(all.equal(
+    integration_priority_matrix$matrix,
+    priority_group_result$matrix,
+    tolerance = 1e-10
+  ))
+)
+
+print("All three reference matrices reproduced.")
+```
+
+#### Preview the New Compact Heatmap.
+
+It displays all 517 eligible knockout models within a much more compact overview, without the extensively tall plot we had previously.
+
+```{r}
+compact_model_heatmap <- plot_group_clustering_heatmap(
+  result = integration_model_matrix,
+  clustering = integration_model_clusters,
+  view = "overview"
+)
+
+compact_model_heatmap
+```
+
+All thirteen analytical validation checks passed following consolidation of the reusable functions. The gene-level, knockout model-level and research-priority clustering matrices reproduced the numerical results established in part II, confirming that function consolidation preserved the statistical scores, matrix dimensions, and missing-value representation. The consolidated functions were therefore considered suitable for application integration, subject to subsequent functional and visual testing within R Shiny.
+
+### Shiny Application Integration
+
+We can now integrate the third visualisation using app.R and styles.css.
+
+The default heatmap will be responsive, with all eleven phenotype groups visible at normal browser zoom. We will retain cluster-specific exploration and detailed viewing as optional features, without forcing unnecessary scrolling.
+
+#### Analytical and Interface Integration
+
+The validated clustering methodology was integrated into PHENOME \| IMPC as a third navigation panel. Independent reactive controls were introduced for biological selection, phenotype group coverage, significance filtering, linkage method and cluster number, while retaining the existing Gene Explorer and Phenotype Explorer functionality.
+
+#### Visualisation and Supporting Outputs
+
+The clustered heatmap was adapted to include responsive sizing, compact and detailed viewing modes, interactive tooltips and individual cluster exploration without recalculating cluster assignments.
+
+Supporting outputs include summary statistics, searchable membership tables, eligibility reporting and downloadable CSV files.
+
+#### Script Organisation and Reproducibility
+
+The data_functions.R, app.R and styles.css scripts were reorganised into numbered sections to improve readability and maintainability. Consistent styling was applied across all three visualisations, with reusable functions and project-relative file paths supporting independent application execution.
+
+#### Findings
+
+All thirteen analytical validation checks passed, and numerical equivalence with the three reference clustering matrices was confirmed. The third visualisation was integrated without modifying the validated statistical methodology. Full functional and responsive rendering tests remain to be completed.
+
+**Table: Key functions used for Shiny Application Integration**
+
+| Key code/function | Purpose |
+|----|----|
+| `source("R/data_functions.R")` | Imports reusable analytical and visualisation functions. |
+| `page_navbar()` and `nav_panel()` | Integrate Gene Clustering as a third navigation panel. |
+| `reactive()` | Dynamically updates analytical results according to user selections. |
+| `renderUI()` | Generates dynamic interface controls and heatmap containers. |
+| `renderPlotly()` | Renders the interactive clustered heatmap. |
+| `renderDT()` | Displays searchable and sortable statistical tables. |
+| `req()` and `validate(need())` | Handle unavailable inputs and insufficient clustering data. |
+| `downloadHandler()` | Enables CSV exports containing results and analytical settings. |
+| `plotly_build()` | Builds the heatmap within the function scope to address the variable-evaluation issue. |
+| `tags$link()` | Links the external CSS stylesheet to the application. |
+
+#### Initial Application Functional Testing
+
+- The integrated Shiny application was launched from the project root within a restarted R session to assess application initialisation, navigation, reactive functionality and visualisation rendering independently of previously generated development objects.
+
+- Using shiny::runApp(launch.browser = TRUE) after restarting the R session, the visualisation successfully run in the browser.
+
+#### Validation of Reactive Controls
+
+- Here, I changed each setting individually and compared the displayed results against the expected outputs from Part II.
+
+- All nine reactive functionality checks passed, confirming that biological selection, minimum phenotype group coverage, significance filtering, linkage selection and cluster number controls operate as intended. Individual cluster exploration preserved the existing cluster assignments, and the displayed eligibility counts reproduced the reference results established in Part II.
+
+### Final Summary of Gene Clustering Development
+
+Visualisation 3 was successfully developed through iterative methodological refinement, analytical validation and Shiny application integration.
+
+The final implementation supports interactive exploration of genes and knockout models with similar patterns of phenotypic statistical evidence, whilst preserving missing-score information and enablign transparent assessment of clustering eligibility. All initial analytical and functional validation checks passed.
+
+| Development stage | Key work completed | Outcome |
+|----|----|----|
+| Initial data preparation | Assessed statistical scores, missing values and phenotype coverage. | Established eligible records for clustering. |
+| Initial clustering methodology | Explored parameter-level aggregation and hierarchical clustering. | Identified limitations associated with matrix sparsity (99.49%). |
+| Phenotype group integration | Integrated external parameter-to-group reference files. | Established 11 phenotype groups, with 93.67% of records successfully mapped. |
+| Statistical eligibility | Excluded unmapped records, missing, invalid and reported-zero p-values from scoring. | Retained 26,373 eligible analysis records. |
+| Group-level scoring | Applied Bonferroni-adjusted minimum p-values, −log₁₀ transformation and score capping. | Generated 11,191 gene-level and 11,605 model-level group scores. |
+| Coverage assessment | Evaluated phenotype group coverage and minimum inclusion thresholds. | Selected a default requirement of five of six core groups. |
+| Matrix construction | Generated gene-level, model-level and research-priority clustering matrices. | Retained 502 genes, 517 models and four priority genes under default coverage settings. |
+| Distance calculation | Applied rescaled pairwise Euclidean dissimilarities. | Enabled comparison without imputing missing scores. |
+| Hierarchical clustering | Compared Ward.D2 and average linkage methods. | Selected exploratory Ward.D2 as the default, with average linkage available. |
+| Sensitivity analysis | Evaluated linkage methods, phenotype group selection and score capping. | Identified methodological sensitivity and documented limitations. |
+| Interactive heatmap | Developed a clustered heatmap with dendrogram, cluster annotations and tooltips. | Enabled interactive exploration of phenotypic similarities. |
+| Function consolidation | Transferred analytical and plotting functions into `data_functions.R`. | Improved modularity, maintainability and reproducibility. |
+| Analytical validation | Tested reusable functions against reference outputs. | All 13 checks passed and all three reference matrices reproduced. |
+| Shiny integration | Integrated independent reactive controls, statistical tables and CSV exports. | Established Gene Clustering as the third dashboard visualisation. |
+| Script organisation | Standardised headings, comments and styling across all three application scripts. | Improved code readability and visual consistency. |
+| Initial functional testing | Tested application launch, reactive controls, visualisations, exports and existing functionality. | All 21 functional checks passed. |
+
+Final aesthetic refinement, regression testing and independent reproducibility testing remain.

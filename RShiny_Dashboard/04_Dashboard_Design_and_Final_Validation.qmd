@@ -1,0 +1,447 @@
+---
+title: "04_Dashboard_Design_and_Final_Validation.qmd"
+format: html
+editor: visual
+---
+
+## Collaborator-Specific Genotype Refinement
+
+### Assessment of Supplied Genes of Interest
+
+The supplied genes-of-interest files contains five gene symbols, but we need to do four collaborator genotypes for targeted querying and reporting. The available knockout models and their phenotypic coverage were therefore investigated to inform the refinement of the collaborator-specific selection controls.
+
+```{r}
+library(dplyr)
+
+source("R/data_functions.R")
+
+assessment_data <- prepare_data(
+  load_data("Group14_Cleaned_Imputed_Dataset.csv"),
+  alpha = 0.0001
+)
+
+priority_panel <- read.csv(
+  file.path("config", "original_genes_of_interest.csv")
+)
+
+genotype_assessment <- assessment_data |>
+  filter(gene_symbol %in% priority_panel$gene_symbol) |>
+  group_by(
+    gene_symbol,
+    gene_accession_id,
+    allele_symbol,
+    strain_name
+  ) |>
+  summarise(
+    analysis_records = n(),
+    phenotypes_tested = n_distinct(
+      parameter_id[!is.na(parameter_id) & parameter_id != ""]
+    ),
+    valid_p_values = sum(
+      is.finite(p_value) & p_value > 0 & p_value <= 1
+    ),
+    significant = sum(
+      is.finite(p_value) & p_value > 0 & p_value < 0.0001
+    ),
+    non_significant = sum(
+      is.finite(p_value) & p_value >= 0.0001 & p_value <= 1
+    ),
+    reported_zero = sum(p_value == 0, na.rm = TRUE),
+    missing = sum(is.na(p_value)),
+    .groups = "drop"
+  )
+
+print(genotype_assessment, n = Inf, width = Inf)
+```
+
+The difference is substantial. Muc5ac has only one tested phenotype and one valid, non-significant p-value, while the remaining four genotypes have substantially more extensive phenotypic profiles.
+
+### Selection of Four Genotypes
+
+The four selected for targeted querying and reporting:
+
+| Gene   | Allele                    | Strain      |
+|--------|---------------------------|-------------|
+| Grk5   | `Grk5<tm1b(KOMP)Mbp>`     | C57BL/6NCrl |
+| Parpbp | `Parpbp<tm1.1(KOMP)Vlcg>` | C57BL/6NJ   |
+| Rhbdl2 | `Rhbdl2<tm1b(KOMP)Wtsi>`  | C57BL/6NJ   |
+| Scx    | `Scx<tm1.1(KOMP)Vlcg>`    | C57BL/6NCrl |
+
+```{r}
+assessment_data |>
+  filter(gene_symbol == "Muc5ac") |>
+  select(
+    analysis_id,
+    gene_symbol,
+    allele_symbol,
+    strain_name,
+    parameter_id,
+    parameter_name,
+    mouse_life_stage,
+    p_value,
+    significance
+  ) |>
+  tibble::as_tibble() |>
+  print(n = Inf, width = Inf)
+```
+
+Individual assessment of Muc5ac identified one analysis record for End-Diastolic Diameter in early adult mice (p = 0.178). Although the record was statistically non-significant, it was retained to preserve data completeness. Grk5, Parpbp, Rhbdl2 and Scx were prioritised for genotype-specific reporting based on their substantially greater phenotypic coverage, rather than statistical significance. This represents an analytical selection rather than confirmation of the collaborator's intended genotypes.
+
+Importantly, we are selecting these four based on phenotypic coverage, not statistical significance. This selection represents a documented analytical decision in response to the discrepancy between the five supplies genes and the four requested genotypes. Muc5ac was retained within the underlying dataset and unrestricted dashboard functionality.
+
+### Refinement of the Research-Priority Configuration
+
+Now that we have justified the selection of four genotypes, we can refine the dashboard's external configuration without modifying the underlying dataset or analytical functions.
+
+```{r}
+# Preserve original supplied gene panel
+file.copy(
+  from = "config/research_priority_genes.csv",
+  to = "config/original_genes_of_interest.csv",
+  overwrite = FALSE
+)
+```
+
+#### Update the Priority Configuration
+
+The research-priority configuration was refined to include the four selected genotypes based on phenotypic coverage, whilst preserving the original five-gene reference file.
+
+```{r}
+# Define the four selected priority genes
+refined_priority <- data.frame(
+  gene_symbol = c(
+    "Grk5",
+    "Parpbp",
+    "Rhbdl2",
+    "Scx"
+  )
+)
+
+# Export refined configuration
+write.csv(
+  refined_priority,
+  file.path("config", "research_priority_genes.csv"),
+  row.names = FALSE
+)
+
+print(refined_priority)
+```
+
+#### Configuration Validation
+
+Validation checks were implemented to confirm that the refined configuration contains four distinct knockout models, whilst preserving the original dataset and Muc5ac records.
+
+```{r}
+original_priority <- read.csv(
+  "config/original_genes_of_interest.csv"
+)
+
+updated_priority <- read.csv(
+  "config/research_priority_genes.csv"
+)
+
+selected_genotypes <- assessment_data |>
+  filter(gene_symbol %in% updated_priority$gene_symbol) |>
+  distinct(
+    gene_symbol,
+    gene_accession_id,
+    allele_symbol,
+    strain_name
+  )
+
+priority_checks <- c(
+  original_five_genes_preserved = setequal(
+    original_priority$gene_symbol,
+    c("Grk5", "Muc5ac", "Parpbp", "Rhbdl2", "Scx")
+  ),
+  four_priority_genes = nrow(updated_priority) == 4,
+  unique_gene_symbols = anyDuplicated(
+    updated_priority$gene_symbol
+  ) == 0,
+  correct_priority_selection = setequal(
+    updated_priority$gene_symbol,
+    c("Grk5", "Parpbp", "Rhbdl2", "Scx")
+  ),
+  four_distinct_models = nrow(selected_genotypes) == 4,
+  all_priority_genes_available = setequal(
+    updated_priority$gene_symbol,
+    selected_genotypes$gene_symbol
+  ),
+  muc5ac_record_preserved = sum(
+    assessment_data$gene_symbol == "Muc5ac",
+    na.rm = TRUE
+  ) == 1,
+  original_records_preserved = nrow(assessment_data) == 28660,
+  original_genes_preserved = n_distinct(
+    assessment_data$gene_accession_id
+  ) == 2851
+)
+
+print(priority_checks)
+
+stopifnot(all(priority_checks))
+```
+
+All nine configuration validation checks passed, confirming that the refined priority configuration contains four distinct knockout models and that the original five-gene reference was preserved. The cleaned dataset retained all 28,660 analysis records and 2,851 unique genes, including the Muc5ac record. No modifications to the underlying statistical methodology were required.
+
+#### Dashboard Functional Validation:
+
+- Save your work and restart R session, launching the application using: shiny::runApp(launch.browser = TRUE)
+
+- All six dashboard functional validation checks passed following refinement of the research-priority configuration. Grk5, Parpbp, Rhbdl2 and Scx were successfully incorporated into the targeted selection controls across all three visualisations.
+
+- Muc5ac remained accessible through unrestricted exploration, preserving data completeness.
+
+- Existing statistical functionality remained unchanged.
+
+## Final Dashboard Designing
+
+**Structure:**
+
+| Section | Content |
+|------------------------------------------|----------------------------------------------------------------|
+| 1\. Application backup | Preservation of the validated application |
+| 2\. Design objectives | Branding, accessibility and usability |
+| 3\. Landing page development | Navigation, dataset statistics and exploration cards |
+| 4\. Interface refinement | Consistent styling across all visualisations |
+| 5\. Regression testing | Confirmation that existing functionality remains intact |
+| 6\. Reproducibility testing | Independent execution from an extracted ZIP |
+| 7\. Final summary | Completed deliverables and outstanding limitations |
+
+### 1. Application Backup
+
+A complete ZIP backup of the validated PHENOME \| IMPC application was created before interface refinement to preserve the existing analytical functionality, source data, reusable functions and development documentation.
+
+### 2. Design Objectives
+
+The dashboard was redesigned to improve visual consistency, usability and navigation whilst retaining the validated analytical methodology. The design prioritises a professional scientific identity, accessible controls, responsive visualisations and transparent presentation of statistical results.
+
+### 3. Landing Page Development
+
+A dedicated overview page was incorporated into the application by extending the existing navigation structure and introducing reusable interface components. The landing page provides an introduction to PHENOME \| IMPC dataset-level statistics and direct navigation to the three analytical modules.
+
+#### 3.1 Application Interface Modification (app.R)
+
+The application interface was extended through reusable interface components, dynamically calculated dataset statistics and interactive navigation controls. Exploration cards were simplified by removing redundant module numbering and secondary labels.
+
+#### 3.2 Stylesheet Modification (styles.css)
+
+The external stylesheet was refined to establish consistent typography, card dimensions, component alignment and responsive layouts. Navigation spacing and font sizes were adjusted to improve separation between the application branding and analytical tabs.
+
+#### 3.3 Landing Page and Interface Validation
+
+The landing page was visually inspected and iteratively refined to improve usability, readability and visual consistency. The final appearance was successfully verified following adjustments to the exploration cards and navigation bar.
+
+### 4. Technical Implementation and Code Architechture
+
+The PHENOME \| IMPC dashboard follows a modular application architecture that separates interface development, reactive server functionality, reusable analytical functions, external styling, source data and configuration files. This structure facilitates reproducibility, maintainability and collaborative development by allowing individual components to be modified independently.
+
+#### 4.1 Application Script (app.R)
+
+The app.R script serves as the central entry point of the Shiny application, integrating data preparation, interface components, navigation and reactive server functionality. The script is organised into four principle sections, each responsible for a distinct aspect of application development.
+
+| Code section | Implementation and purpose |
+|------------------------------------|-----------------------------------------------------------------------------------|
+| 1\. Packages and Data Preparation | Loads required packages, sources reusable analytical functions, imports the cleaned dataset and priority gene configuration, and prepares phenotype-group scores. |
+| 2\. Dashboard Theme and Components | Establishes the visual identity using `bs_theme()` and defines reusable interface functions, including `metric_card()`, `coverage_card()`, `home_metric()`, `home_module()` and `home_dna()`. |
+| 3\. Dashboard User Interface | Uses `page_navbar()` and `nav_panel()` to integrate the landing page and three analytical visualisations, incorporating selection controls, summary statistics, plots and results tables. |
+| 4\. Reactive Server Functionality | Uses reactive expressions and event observers to dynamically update selections, perform analytical calculations, render visualisations and export filtered results. |
+
+#### 4.2 External Stylesheet (styles.css)
+
+The external stylesheet controls the visual presentation of the application independently of its analytical functionality.
+
+| Code component | Implementation and purpose |
+|--------------------------------------|------------------------------------------------------------------------------------|
+| CSS variables | Centralises the application colour palette for consistent styling. |
+| Typography and branding | Establishes consistent fonts, heading hierarchies and navigation styling. |
+| Reusable CSS classes | Standardises summary cards, sidebar controls, methodological notes and analytical containers. |
+| CSS Grid and Flexbox | Organises dataset statistics, exploration cards and navigation components into aligned layouts. |
+| Responsive media queries | Adapts interface components according to screen dimensions. |
+| Interactive and accessible styling | Implements hover effects, active navigation states, keyboard focus indicators and reduced-motion styling. |
+
+#### 4.3 Integration of Application Components
+
+| File or directory | Role |
+|----------------------------------------|-----------------------------------------------------------------------------|
+| `app.R` | Application interface and reactive server functionality. |
+| `R/data_functions.R` | Reusable data preparation, statistical and visualisation functions. |
+| `www/styles.css` | Visual presentation and interface styling. |
+| `cleaned_data/` | Cleaned biological and phenotype-group reference data. |
+| `config/` | External research-priority gene configuration. |
+
+Separating these components allows collaborators to modify the interface, update the gene configuration or extend analytical functionality without rewriting the entire application.
+
+### 5. Design Refinement Summary
+
+| Component | Refinement and Outcome |
+|------------------------------------|--------------------------------------------------------------------------------|
+| Landing page | Introduced a dedicated overview page with direct access to all three visualisations. |
+| Dataset statistics | Implemented dynamic calculations using the loaded dataset. |
+| DNA illustration | Incorporated a locally generated illustration without external image dependencies. |
+| Exploration cards | Removed redundant numbering and secondary labels, improving alignment and readability. |
+| Typography | Standardised font sizes, weights and text hierarchy. |
+| Navigation bar | Improved spacing, icon sizes and separation between branding and navigation tabs. |
+| Branding | Established a consistent PHENOME \| IMPC scientific identity. |
+| Colour palette | Retained the existing navy, teal and pearl colour scheme. |
+| Responsive layout | Incorporated adaptive layouts for different screen sizes, with further testing pending. |
+| Accessibility | Retained keyboard focus indicatiors and reduced-motion styling. |
+| Analytical functionality | Preserved the existing statistical methodology and reusable analytical functions. |
+| Visual validation | Successfully inspected the refined landing page and navigation appearance. |
+
+### 6. Regression Testing
+
+Regression testing was undertaken to confirm that the interface and styling modifications did not adversely affect previously validated analytical functionality. All three visualisations were assessed to verify biological selection controls, statistical calculations, interactive outputs and data exports.
+
+All 16 functional regression checks passed following the dashboard redesign. Biological selection controls, statistical thresholds, interactive visualisations, results tables and CSV exports remained operational across all three analytical modules. No functional regressions were identified during testing.
+
+### 7. Reproducibility Testing
+
+We are testing and demonstrating that we can run the final PHENOME \| IMPC dashboard without having to modify the scripts, manually change file paths or reconstruct the project.
+
+| Subsection | What we will do |
+|-------------------------------------------|-------------------------------------------------------------------------|
+| **7.1. Dependency and Environment Validation** | Check required R packages, record software versions and validate relative file paths. |
+| **7.2. Final Application Packaging** | Create a ZIP containing the complete application and supporting documentation. |
+| **7.3. Independent Application Execution** | Extract the ZIP into a separate directory and test the dashboard from a fresh R session. |
+| **7.4. Reproducibility Findings** | Document the results and any limitations. |
+
+#### 7.1 Dependency and Environment Validation
+
+```{r}
+# Required packages
+required_packages <- c(
+  "shiny", "bslib", "plotly", "DT",
+  "dplyr", "tidyr", "ggplot2",
+  "htmltools", "tibble"
+)
+
+# Check package availability
+stopifnot(all(vapply(
+  required_packages,
+  requireNamespace,
+  quietly = TRUE,
+  FUN.VALUE = logical(1)
+)))
+
+# Record software versions
+print(R.version.string)
+
+print(data.frame(
+  Package = required_packages,
+  Version = vapply(
+    required_packages,
+    function(x) as.character(packageVersion(x)),
+    character(1)
+  )
+))
+
+# Validate relative file paths
+required_files <- c(
+  "app.R",
+  "R/data_functions.R",
+  "www/styles.css",
+  "cleaned_data/Group14_Cleaned_Imputed_Dataset.csv",
+  "cleaned_data/parameter_group.csv",
+  "cleaned_data/parameter_group_member.csv",
+  "config/research_priority_genes.csv",
+  "config/original_genes_of_interest.csv"
+)
+
+file_checks <- setNames(
+  file.exists(required_files),
+  required_files
+)
+
+print(file_checks)
+
+stopifnot(all(file_checks))
+```
+
+#### **7.2. Packaging and Independent Execution**
+
+The final PHENOME \| IMPC application was packaged into a ZIP archive containing the application scripts, reusable analytical functions, external stylesheet, cleaned datasets, configuration files and supporting development documentation.
+
+### 7. Reproducibility Testing
+
+We are testing and demonstrating that we can run the final PHENOME \| IMPC dashboard without having to modify the scripts, manually change file paths or reconstruct the project.
+
+| Subsection | What we will do |
+|-------------------------------------------|-------------------------------------------------------------------------|
+| **7.1. Dependency and Environment Validation** | Check required R packages, record software versions and validate relative file paths. |
+| **7.2. Final Application Packaging** | Create a ZIP containing the complete application and supporting documentation. |
+| **7.3. Independent Application Execution** | Extract the ZIP into a separate directory and test the dashboard from a fresh R session. |
+| **7.4. Reproducibility Findings** | Document the results and any limitations. |
+
+#### 7.1 Dependency and Environment Validation
+
+```{r}
+# Required packages
+required_packages <- c(
+  "shiny", "bslib", "plotly", "DT",
+  "dplyr", "tidyr", "ggplot2",
+  "htmltools", "tibble"
+)
+
+# Check package availability
+stopifnot(all(vapply(
+  required_packages,
+  requireNamespace,
+  quietly = TRUE,
+  FUN.VALUE = logical(1)
+)))
+
+# Record software versions
+print(R.version.string)
+
+print(data.frame(
+  Package = required_packages,
+  Version = vapply(
+    required_packages,
+    function(x) as.character(packageVersion(x)),
+    character(1)
+  )
+))
+
+# Validate relative file paths
+required_files <- c(
+  "app.R",
+  "R/data_functions.R",
+  "www/styles.css",
+  "cleaned_data/Group14_Cleaned_Imputed_Dataset.csv",
+  "cleaned_data/parameter_group.csv",
+  "cleaned_data/parameter_group_member.csv",
+  "config/research_priority_genes.csv",
+  "config/original_genes_of_interest.csv"
+)
+
+file_checks <- setNames(
+  file.exists(required_files),
+  required_files
+)
+
+print(file_checks)
+
+stopifnot(all(file_checks))
+```
+
+#### **7.2. Packaging and Independent Execution**
+
+The final PHENOME \| IMPC application was packaged into a ZIP archive containing the application scripts, reusable analytical functions, external stylesheet, cleaned datasets, configuration files and supporting development documentation.
+
+#### **7.3. Independent Application Execution**
+
+The final application was successfully executed from an independently extracted ZIP archive within a fresh R session, without requiring modifications to source code or file paths. All three analytical visualisations, landing page navigation and research-priority selection controls remained operational. This confirms project portability within the tested computational environment.
+
+### Final Delivarables
+
+| Deliverable | Outcome |
+|------------------------------------|--------------------------------------------------------------------------------|
+| Gene Explorer | Interactive gene-specific phenotype profiling |
+| Phenotype Explorer | Interactive phenotype-specific knockout comparisons |
+| Gene Clustering | Interactive hierarchical clustering and heatmaps |
+| Landing page | Integrated navigation and dataset overview |
+| Research-priority configuration | Four prioritised genotypes with unrestricted access to the remaining dataset |
+| Reusable analytical functions | Centralised within `data_functions.R` |
+| Technical documentation | Development methodology, design decisions and validation findings |
+| Application portability | Successful execution from an extracted ZIP archive |

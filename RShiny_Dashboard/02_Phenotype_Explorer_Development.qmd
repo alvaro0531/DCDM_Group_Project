@@ -1,0 +1,1294 @@
+---
+title: "02_Phenotype_Explorer_Development.qmd"
+format:
+  html:
+    css: documentation.css
+editor: visual
+---
+
+1.  Phenotype-specific knockout. Using a ranked dot plot, we can select a phenotype and compare statistical significance across all knockout genes tested for that phenotype. In this instance, we can use a ranked horizontal dot plot. Because the IMPC dataset may contain hundreds of different knockout genes, if we put all their names along the bottom of a vertical chart, the labels could overlap and become unreadable. A horizontal plot allows us to display the gene names down the left-hand side and rank them from the highest to lowest statistical score. As we need to show all of them, we can make the plot scrollable, searchable or dynamically sized so that every eligible knockout remains accessible. 
+
+## **Phenotype-specific knockout profile**
+
+### Data Import and Preparation
+
+#### Reusing the existing analytical functions.
+
+The reusable analytical functions developed during Visualisation 1 were sourced to ensure consistency in data preparation, statistical transformations and significance classifications. The cleaned and imputed dataset was imported using relative file paths, allowing Visualisation 2 to be developed independently of previously generated workspace objects.
+
+```{r}
+library(dplyr)
+
+source("R/data_functions.R")
+
+phenotype_data <- prepare_data(
+  load_data("Group14_Cleaned_Imputed_Dataset.csv"),
+  alpha = 0.0001
+)
+
+dim(phenotype_data)
+
+names(phenotype_data)
+```
+
+The prepared dataset contained 28660 analysis records and 12 variables, comprising nine original biological and statistical variables and three derived variables (score, significance and model_label). Successful data preparation confirmed that the existing analytical functions could be reused independently of the Visualisation 1 development notebook.
+
+### Phenotype Data Investigation
+
+The distribution of unique phenotype identifiers and names was investigated to establish the available phenotypic measurements and assess their completeness. This investigation will inform the construction of a searchable phenotype selectior and prevent inappropriate aggregation of distinct phenotypic parameters.
+
+```{r}
+phenotype_summary <- phenotype_data |>
+  summarise(
+    analysis_records = n(),
+    unique_parameter_ids = n_distinct(parameter_id, na.rm = TRUE),
+    unique_parameter_names = n_distinct(parameter_name, na.rm = TRUE),
+    missing_parameter_ids = sum(is.na(parameter_id) | trimws(parameter_id) == ""),
+    missing_parameter_names = sum(is.na(parameter_name) | trimws(parameter_name) == "")
+  )
+
+phenotype_summary
+```
+
+- 1763 distinct non-NA parameter identifiers and 1096 unique parameter names across 28860 analysis records.
+
+- The differences between these counts indicates that parameter names may be shared across multiple identifiers.
+
+- 70 analysis records contained missing or empty parameter identifiers, whilst all parameter names were available.
+
+#### Investigation of Parameter Identifier-Name Relationships
+
+The correspondence between parameter identifiers and names was investigated to identify ambiguous mappings. This will determine how phenotypes should be uniquely represented within the searchable dropdown selector, preventing inappropriate combination of distinct phenotype measurements.
+
+```{r}
+parameter_mapping <- phenotype_data |>
+  filter(
+    !is.na(parameter_id),
+    trimws(parameter_id) != ""
+  ) |>
+  distinct(parameter_id, parameter_name)
+
+names_multiple_ids <- parameter_mapping |>
+  count(parameter_name, name = "n_parameter_ids") |>
+  filter(n_parameter_ids > 1) |>
+  arrange(desc(n_parameter_ids))
+
+ids_multiple_names <- parameter_mapping |>
+  count(parameter_id, name = "n_parameter_names") |>
+  filter(n_parameter_names > 1) |>
+  arrange(desc(n_parameter_names))
+
+nrow(names_multiple_ids)
+nrow(ids_multiple_names)
+
+head(names_multiple_ids, 10)
+head(ids_multiple_names, 10)
+```
+
+| Investigation                                  | Result      |
+|------------------------------------------------|-------------|
+| Parameter names associated with multiple IDs   | 407         |
+| Parameter IDs associated with multiple names   | 0           |
+| Maximum number of IDs associated with one name | 8 (Glucose) |
+
+The investigation identified 407 parameter names associated with multiple parameter identifiers, with glucose corresponding to 8 distinct identifiers. No valid parameter identifier was associated with multiple names, demonstraiting consistent naming at the identifier level. parameter_id will be used as the underlying selection key, with both the parameter and identifier displayed within the searchable phenotype selector to prevent inappropriate aggregation of distinct phenotypic measurements.
+
+#### Investigation of Missing Parameter Identifiers
+
+- We will investigate the 70 records with missing parameter IDs before finalising the selector.
+
+- Analaysis records containing missing or empty parameter identifiers were investigated to assess their distribution across available parameter names, determining whether reliable phenotype identification was possible without introducing unsupported assumptions.
+
+```{r}
+missing_id_records <- phenotype_data |>
+  filter(
+    is.na(parameter_id) |
+      trimws(parameter_id) == ""
+  )
+
+missing_id_summary <- missing_id_records |>
+  count(parameter_name, name = "n_records") |>
+  arrange(desc(n_records))
+
+nrow(missing_id_records)
+
+nrow(missing_id_summary)
+
+missing_id_summary
+```
+
+A total of 70 analysis records contained missing or empty parameter identifiers, representing 0.24% of the dataset and affecting 58 distinct parameter names. Although all affected records contained their parameter names, the previously identified name-identifier ambiguity prevents reliable identification using parameter names alone.
+
+#### Assessment of Missing Identifier Ambiguity
+
+- We need to determine whether these 59 parameter names correspond to one, multiple, or no available parameter IDs in the dataset.
+
+- The missing parameter identifiers were assessed against existing parameter name-identifier mappings to determine the extent of ambiguity and inform their handling within the phenotype-specific visualisation.
+
+```{r}
+missing_id_assessment <- missing_id_summary |>
+  left_join(
+    parameter_mapping |>
+      count(parameter_name, name = "candidate_ids"),
+    by = "parameter_name"
+  ) |>
+  mutate(
+    candidate_ids = coalesce(candidate_ids, 0L),
+    mapping_status = case_when(
+      candidate_ids == 0 ~ "No matching ID",
+      candidate_ids == 1 ~ "Single candidate ID",
+      candidate_ids > 1 ~ "Ambiguous mapping"
+    )
+  )
+
+missing_id_assessment |>
+  group_by(mapping_status) |>
+  summarise(
+    affected_names = n(),
+    affected_records = sum(n_records),
+    .groups = "drop"
+  )
+```
+
+Of the 70 analysis records containing missing parameter identifiers, 69 were associated with parameter names corresponding to multiple candidate identifiers, and one record had no matching identifiers. No ambiguous mappings were identified. Identifier imputation based solely on parameter names is considered unreliable and can introduce incorrect biological associations.
+
+#### Handling Missing Parameter Identifiers.
+
+| Decision | Justification |
+|----|----|
+| Preserve all 28,660 original records | Maintains data integrity. |
+| Use records with available IDs for phenotype comparisons | Ensures biological specificity. |
+| Do not impute the 70 missing IDs | Prevents unsupported biological assignments. |
+| Provide a dashboard notice | Ensures transparency regarding data coverage. |
+| Make unresolved records separately accessible | Prevents silent exclusion of available information. |
+
+- Analysis records containing available parameter identifiers are separated from records with unresolved identifiers for phenotype-specific exploration.
+
+- All the original records retained, with unresolved identifiers excluded only from identifier-based comparisons to prevent inappropriate biological aggregation.
+
+```{r}
+phenotype_valid <- phenotype_data |>
+  filter(
+    !is.na(parameter_id),
+    trimws(parameter_id) != ""
+  )
+
+phenotype_unresolved <- phenotype_data |>
+  filter(
+    is.na(parameter_id) |
+      trimws(parameter_id) == ""
+  )
+
+data.frame(
+  Category = c(
+    "Available parameter ID",
+    "Unresolved parameter ID",
+    "Total records"
+  ),
+  Records = c(
+    nrow(phenotype_valid),
+    nrow(phenotype_unresolved),
+    nrow(phenotype_data)
+  )
+)
+
+stopifnot(
+  nrow(phenotype_valid) +
+    nrow(phenotype_unresolved) == nrow(phenotype_data),
+  
+  setequal(
+    c(
+      phenotype_valid$analysis_id,
+      phenotype_unresolved$analysis_id
+    ),
+    phenotype_data$analysis_id
+  ),
+  
+  length(intersect(
+    phenotype_valid$analysis_id,
+    phenotype_unresolved$analysis_id
+  )) == 0
+)
+```
+
+All 3 validation checks passed, confirming the separation of records with available and unresolved parameter identifiers has been performed without record loss or overlap.
+
+### Statistical Grouping and Ranking
+
+#### Distribution of knockout Models Across Phenotypes
+
+- The number of genes, knockout models and analysis records associated with each phenotypic parameter was investigated to assess variation in phenotype coverage.
+
+- Informing the graphical layout, dynamic plot sizing and interactive filtering requirements.
+
+```{r}
+phenotype_coverage <- phenotype_valid |>
+  group_by(parameter_id, parameter_name) |>
+  summarise(
+    n_genes = n_distinct(gene_accession_id),
+    n_models = n_distinct(gene_accession_id, model_label),
+    n_analyses = n(),
+    .groups = "drop"
+  ) |>
+  arrange(desc(n_models))
+
+summary(phenotype_coverage$n_models)
+
+head(phenotype_coverage, 10)
+```
+
+The number of knockout models assessed per phenotypic parameter ranged from 1 to 120, with a median of six and a mean of 15.19. `IMPC_EYE_012_001` exhibited the greatest coverage, comprising 121 genes, 130 knockout models and 142 analysis records. This variation supports implementation of dynamic plot sizing and vertical scrolling to accommodate all associated knockout models without arbitrary truncation.
+
+#### **Design decisions**
+
+| Feature                   | Decision                         |
+|---------------------------|----------------------------------|
+| Plot type                 | Ranked horizontal dot plot       |
+| Plot height               | Dynamically adjusted             |
+| Maximum displayed results | No arbitrary restriction         |
+| Vertical scrolling        | Required                         |
+| Biological identification | Gene, allele and strain          |
+| Reference test parameter  | Pupil Shape (`IMPC_EYE_012_001`) |
+
+```{r}
+repeated_model_analyses <- phenotype_valid |>
+  group_by(
+    parameter_id,
+    parameter_name,
+    gene_accession_id,
+    gene_symbol,
+    model_label
+  ) |>
+  summarise(
+    n_analyses = n(),
+    n_distinct_p_values = n_distinct(p_value),
+    n_life_stages = n_distinct(mouse_life_stage),
+    .groups = "drop"
+  ) |>
+  filter(n_analyses > 1) |>
+  arrange(desc(n_analyses))
+
+nrow(repeated_model_analyses)
+
+summary(repeated_model_analyses$n_analyses)
+
+head(repeated_model_analyses, 10)
+```
+
+- We investigated whether repeated results contain identical or different p-values and life stages. A total of 1387 phenotype-knockout model combinations contained multiple analysis records, ranging from two to six records per combination.
+
+- Several combinations contained distinct p-values, demonstrating that repeated analyses cannot be treated uniformly as redundant results.
+
+- Distinct statistical results must be preserved, with grouping restricted to records sharing the same biological identifiers, life stage and statistical values.
+
+#### Establishing the Statistical Grouping Methodology
+
+Matching phenotypic analysis resutls were grouped using biological identifiers, developmental stage and statistical values to reduce graphical redundancy withotu discarding distinct results. Original analysis identifiers and record counts were retained within each group to maintain data traceability.
+
+```{r}
+grouped_phenotype_data <- phenotype_valid |>
+  group_by(
+    parameter_id,
+    parameter_name,
+    gene_accession_id,
+    gene_symbol,
+    allele_symbol,
+    strain_name,
+    model_label,
+    mouse_life_stage,
+    p_value,
+    score,
+    significance
+  ) |>
+  summarise(
+    n_analyses = n(),
+    analysis_ids = paste(analysis_id, collapse = ", "),
+    .groups = "drop"
+  )
+
+grouping_summary <- data.frame(
+  Metric = c(
+    "Original analysis records",
+    "Grouped results",
+    "Records represented after grouping",
+    "Reduction in result groups"
+  ),
+  Count = c(
+    nrow(phenotype_valid),
+    nrow(grouped_phenotype_data),
+    sum(grouped_phenotype_data$n_analyses),
+    nrow(phenotype_valid) - nrow(grouped_phenotype_data)
+  )
+)
+
+print(grouping_summary, row.names = FALSE)
+```
+
+#### Validation of Statistical Grouping
+
+- We reduced 28590 analysis records to 27088 grouped results.
+
+- Must confirm that every original analysis identifier remains represented exactly once.
+
+- The statistical grouping methodology was validated by comparing the original and grouped analysis identifiers, verifying record counts and assessing unintended duplication or omission.
+
+- These checks ensure graphical consolidation preserved data integrity and traceability.
+
+```{r}
+grouped_analysis_ids <- unlist(
+  strsplit(
+    grouped_phenotype_data$analysis_ids,
+    ", ",
+    fixed = TRUE
+  ),
+  use.names = FALSE
+)
+
+grouping_checks <- c(
+  record_count_preserved =
+    sum(grouped_phenotype_data$n_analyses) ==
+    nrow(phenotype_valid),
+  
+  all_analysis_ids_retained =
+    setequal(
+      grouped_analysis_ids,
+      phenotype_valid$analysis_id
+    ),
+  
+  no_duplicate_analysis_ids =
+    anyDuplicated(grouped_analysis_ids) == 0,
+  
+  valid_group_sizes =
+    all(grouped_phenotype_data$n_analyses >= 1)
+)
+
+grouping_checks
+
+stopifnot(all(grouping_checks))
+```
+
+All four validation checks returned TRUE, confirming that the grouping methodology preserved all 28590 original analysis records and their corresponding analysis identifiers without introducing duplication or omission. All grouped results contained at least one analysis record, supporting the integrity and traceability of the graphical consolidation methodology.
+
+### Horizontal Dot Plot Development
+
+- We will initially use Pupil Shape (`IMPC_EYE_012_001)` as a reference phenotypic parameter for initial visualisation development because it has the highest knockout model coverage in the dataset. This will allow us to evaluate the scalability and readability of our visualisation.
+
+- The corresponding grouped results were extracted to investigate statistical score availability and significance classifications before constructing the horizontal dot plot.
+
+```{r}
+test_parameter_id <- "IMPC_EYE_012_001"
+
+test_phenotype_data <- grouped_phenotype_data |>
+  filter(parameter_id == test_parameter_id)
+
+test_phenotype_summary <- c(
+  unique_genes = n_distinct(
+    test_phenotype_data$gene_accession_id
+  ),
+  unique_models = n_distinct(
+    test_phenotype_data$gene_accession_id,
+    test_phenotype_data$model_label
+  ),
+  original_records = sum(test_phenotype_data$n_analyses),
+  grouped_results = nrow(test_phenotype_data),
+  finite_scores = sum(is.finite(test_phenotype_data$score))
+)
+
+test_phenotype_summary
+
+table(test_phenotype_data$significance)
+```
+
+Pupil Shape comprised 121 distinct genes, 130 knockout models and 142 original analysis records, which were consolidated into 130 grouped results. All grouped results contained finite statistical scores, with one significant and 129 non-significant results at the significance threshold of 0.0001. This parameter provides a sutiable reference for assessing graphical scalability, statistical colour coding and knockout model identification.
+
+#### Preparation of Plotting Data
+
+- Compact knockout model labels were generated to improve graphical readability whilst distinguishing different model combinations associated with the same gene.
+
+- Resutls containing finite statistical scores were ranked according to the strength of statistical evidence.
+
+- Complete biological identifiers were retained for subsequent incorporation into interactive tooltips.
+
+```{r}
+model_lookup <- test_phenotype_data |>
+  distinct(
+    gene_accession_id,
+    gene_symbol,
+    model_label
+  ) |>
+  arrange(
+    gene_symbol,
+    gene_accession_id,
+    model_label
+  ) |>
+  group_by(gene_symbol) |>
+  mutate(
+    model_number = row_number(),
+    models_per_gene = n(),
+    plot_label = if_else(
+      models_per_gene > 1,
+      paste0(gene_symbol, " (", model_number, ")"),
+      gene_symbol
+    )
+  ) |>
+  ungroup()
+
+phenotype_plot_data <- test_phenotype_data |>
+  left_join(
+    model_lookup,
+    by = c(
+      "gene_accession_id",
+      "gene_symbol",
+      "model_label"
+    )
+  ) |>
+  filter(is.finite(score)) |>
+  arrange(desc(score))
+
+head(
+  phenotype_plot_data |>
+    select(
+      gene_symbol,
+      plot_label,
+      p_value,
+      score,
+      significance
+    ),
+  10
+)
+```
+
+Compact knockout model labels were successfully generated, with numerical suffixes distinguishing multiple model combinations associated with the same gene. Wnt2b exhibited the strongest statistical evidence for an association with Pupil Shape, with a p-value of 2.886097 × 10⁻⁵ and a transformed statistical score of 4.540. It was the only grouped result classified as significant at the selected threshold of 0.0001.
+
+#### Validation of Plotting Data
+
+- Before constructing the plot, we need to confirm that our label generation and joining operations have not introduced unintended duplication or record loss.
+
+- The plotting dataset is validated to assess the uniqueness of knockout model labels, preservation of finite statistical results and correct ranking of transformed statistical scores.
+
+```{r}
+plotting_checks <- c(
+  unique_model_labels =
+    anyDuplicated(model_lookup$plot_label) == 0,
+  
+  no_missing_labels =
+    all(!is.na(phenotype_plot_data$plot_label)),
+  
+  finite_scores_only =
+    all(is.finite(phenotype_plot_data$score)),
+  
+  all_plottable_results_retained =
+    nrow(phenotype_plot_data) ==
+    sum(is.finite(test_phenotype_data$score)),
+  
+  correct_score_ranking =
+    all(diff(phenotype_plot_data$score) <= 0),
+  
+  analysis_counts_preserved =
+    sum(phenotype_plot_data$n_analyses) ==
+    sum(test_phenotype_data$n_analyses[
+      is.finite(test_phenotype_data$score)
+    ])
+)
+
+plotting_checks
+
+stopifnot(all(plotting_checks))
+```
+
+All six validation checks returned TRUE, confirming the uniqueness and completeness of knockout model labels, preservation of finite statistical results and correct descending ranking of statistical scores. The original analysis counts were retained following label generation and data joining, confirming that no unintended duplication or record loss was introduced.
+
+#### Construction of the Horizontal Dot Plot
+
+- A ranked horizontal dot plot was constructed to visualise statistical evidence across knockout models assessed for the selected phenotype.
+
+- Colour coding was applied to distinguish significant and non-significant results, with a gold dashed reference line presenting the active significance threshold.
+
+- The existing PHENOME colour palette and graphical typography were retained to ensure visual consistency with Gene Explorer.
+
+```{r}
+library(ggplot2)
+
+phenotype_alpha <- 0.0001
+
+phenotype_dot_plot <- ggplot(
+  phenotype_plot_data,
+  aes(
+    x = score,
+    y = reorder(plot_label, score, FUN = max),
+    colour = significance
+  )
+) +
+  geom_point(size = 2.5) +
+  geom_vline(
+    xintercept = -log10(phenotype_alpha),
+    linetype = "dashed",
+    colour = "#C28B52",
+    linewidth = 0.6
+  ) +
+  scale_colour_manual(
+    values = c(
+      "Significant" = "#237C80",
+      "Non-significant" = "#94A3B8"
+    )
+  ) +
+  labs(
+    title = "Knockout Association Profile",
+    subtitle = "Pupil Shape",
+    x = "-log10(p-value)",
+    y = NULL,
+    colour = NULL
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.title = element_text(
+      face = "bold",
+      colour = "#142B40"
+    ),
+    plot.subtitle = element_text(
+      colour = "#64748B"
+    ),
+    axis.text = element_text(
+      size = 10,
+      colour = "#475569"
+    ),
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor = element_blank(),
+    legend.position = "top"
+  )
+
+phenotype_dot_plot
+```
+
+The initial horizontal dot plot successfully displayed the statistical scores for Pupil Shape, with Wnt2b positioned beyond the significance threshold. However, the fixed plotting dimensions resulted in substantial overlap between knockout model labels, highlighting the need for dynamic plot sizing to accommodate variation in phenotype coverage.
+
+#### Dynamic Plot Sizing
+
+- We will accommodate variation in the number of knockout models associated with each phenotype.
+
+- The plotting dimensions were calculated from the number of distinct model labels to improve readability and minimise graphical overlap without restricting access to statistical results.
+
+```{r}
+library(plotly)
+
+phenotype_plot_height <- max(
+  450,
+  n_distinct(phenotype_plot_data$plot_label) * 34 + 120
+)
+
+phenotype_plot_height
+
+interactive_phenotype_plot <- ggplotly(
+  phenotype_dot_plot,
+  height = phenotype_plot_height,
+  tooltip = c("x", "y", "colour")
+)
+
+interactive_phenotype_plot
+```
+
+Dynamic plot sizing successfully resolved the overlapping knockout model labels by allocating sufficient vertical space for each model. All 130 plottable results remained accessible through scrolling, improving graphical readability without restricting statistical coverage.
+
+#### Custom Interactive Tooltips
+
+Custom interactive tooltips are incorporated to provide detailed biological and statistical information without overcrowding the graphical interface. Complete knockout model identifiers, original p-values, transformed statistical scores, developmental stages and analysis counts were retained within the hover information.
+
+```{r}
+phenotype_plot_data$tooltip <- paste0(
+  "<b>", htmltools::htmlEscape(
+    phenotype_plot_data$gene_symbol
+  ), "</b>",
+  "<br>Gene accession ID: ",
+  phenotype_plot_data$gene_accession_id,
+  "<br>Allele: ",
+  htmltools::htmlEscape(phenotype_plot_data$allele_symbol),
+  "<br>Strain: ",
+  htmltools::htmlEscape(phenotype_plot_data$strain_name),
+  "<br>Phenotype: ",
+  htmltools::htmlEscape(phenotype_plot_data$parameter_name),
+  "<br>Parameter ID: ",
+  phenotype_plot_data$parameter_id,
+  "<br>P-value: ",
+  formatC(phenotype_plot_data$p_value, format = "e", digits = 3),
+  "<br>Statistical score: ",
+  round(phenotype_plot_data$score, 3),
+  "<br>Life stage: ",
+  ifelse(
+    is.na(phenotype_plot_data$mouse_life_stage),
+    "Not reported",
+    phenotype_plot_data$mouse_life_stage
+  ),
+  "<br>Statistical status: ",
+  phenotype_plot_data$significance,
+  "<br>Analysis records: ",
+  phenotype_plot_data$n_analyses
+)
+
+phenotype_tooltip_plot <- phenotype_dot_plot
+
+phenotype_tooltip_plot$data <- phenotype_plot_data
+
+phenotype_tooltip_plot <- phenotype_tooltip_plot +
+  aes(text = tooltip)
+
+interactive_phenotype_plot <- ggplotly(
+  phenotype_tooltip_plot,
+  tooltip = "text",
+  height = phenotype_plot_height
+) |>
+  plotly::layout(
+    paper_bgcolor = "#FFFFFF",
+    plot_bgcolor = "#FFFFFF",
+    hoverlabel = list(
+      bgcolor = "#142B40",
+      bordercolor = "#142B40",
+      font = list(
+        color = "#FFFFFF",
+        size = 12
+      ),
+      align = "left"
+    ),
+    xaxis = list(automargin = TRUE),
+    yaxis = list(automargin = TRUE)
+  ) |>
+  plotly::config(displaylogo = FALSE)
+
+interactive_phenotype_plot
+```
+
+Custom interactive tooltips successfully displayed biological identifiers, phenotypic information and statistical results for individual knockout models. Visual inspection of Wnt2b confirmed that significant and non-significant results were correctly distinguished, with complete allele and strain information retained.
+
+#### Validation of Interactive Significance Thresholds
+
+- Before transferring everything into the reusable functions, I will confirm that changing the signififcance threshold correctly updates the classifications without altering the original p-values or statistical scores.
+
+```{r}
+reference_records <- phenotype_valid |>
+  filter(parameter_id == test_parameter_id)
+
+reference_impc <- prepare_data(
+  reference_records,
+  alpha = 0.0001
+)
+
+reference_conventional <- prepare_data(
+  reference_records,
+  alpha = 0.05
+)
+
+threshold_summary <- table(
+  Significance = factor(
+    c(
+      reference_impc$significance,
+      reference_conventional$significance
+    ),
+    levels = c(
+      "Significant",
+      "Non-significant",
+      "Reported zero",
+      "Missing"
+    )
+  ),
+  Threshold = rep(
+    c("0.0001", "0.05"),
+    each = nrow(reference_records)
+  )
+)
+
+threshold_summary
+
+threshold_checks <- c(
+  original_p_values_preserved = identical(
+    reference_impc$p_value,
+    reference_conventional$p_value
+  ),
+  
+  statistical_scores_preserved = identical(
+    reference_impc$score,
+    reference_conventional$score
+  ),
+  
+  analysis_ids_preserved = identical(
+    reference_impc$analysis_id,
+    reference_conventional$analysis_id
+  ),
+  
+  correct_impc_classification = all(
+    (reference_impc$significance == "Significant") ==
+      (!is.na(reference_impc$p_value) &
+         reference_impc$p_value > 0 &
+         reference_impc$p_value < 0.0001)
+  ),
+  
+  correct_conventional_classification = all(
+    (reference_conventional$significance == "Significant") ==
+      (!is.na(reference_conventional$p_value) &
+         reference_conventional$p_value > 0 &
+         reference_conventional$p_value < 0.05)
+  )
+)
+
+threshold_checks
+
+stopifnot(all(threshold_checks))
+```
+
+Changing the significance threshold from 0l0001 to 0.05 increased the number of significant analysis records from one to four for the Pupil Shape parameter. All five validation checks returned TRUE, confirming that the original p-values, transformed statistical scores and analysis identifiers remained unchanged whilst statistical classifications were correctly updated.
+
+### Development of Reusable Analytical Functions
+
+- As we have now successfully developed and tested the prototype plot, the next stage is to convert the analytical code into reusable functions so that the visualisation works for any selected phenotype, rather than just Pupil Shape.
+
+#### Modularisation of Analytical Functions.
+
+The validated phenotype-specific analytical operations were incorporated into the existing R/data_functions.R script as reusable functions. The original Gene Explorer functions were retained to preserve existing functionality.
+
+#### Summary of the New Functions
+
+| Function | Purpose |
+|----|----|
+| `split_phenotype_records()` | Separates available and unresolved parameter identifiers without deleting records. |
+| `get_phenotype_choices()` | Generates searchable phenotype names with their corresponding identifiers. |
+| `group_phenotype_models()` | Groups matching knockout model results whilst preserving analysis identifiers and counts. |
+| `prepare_phenotype_plot()` | Generates compact model labels, ranked statistical scores and custom tooltips. |
+| `plot_phenotype_profile()` | Constructs the horizontal dot plot using the existing PHENOME visual identity. |
+
+#### Initial Validation of Reusable Functions
+
+The updated analytical script was sourced to verify the availability of all existing and newly implemented functions, ensuring that the modularisation process retained the analytical infrastructure required by both visualisations.
+
+```{r}
+source("R/data_functions.R")
+
+required_functions <- c(
+  "load_data",
+  "prepare_data",
+  "group_phenotypes",
+  "plot_gene_profile",
+  "split_phenotype_records",
+  "get_phenotype_choices",
+  "group_phenotype_models",
+  "prepare_phenotype_plot",
+  "plot_phenotype_profile"
+)
+
+function_checks <- sapply(
+  required_functions,
+  function(fn) {
+    exists(
+      fn,
+      envir = globalenv(),
+      mode = "function",
+      inherits = FALSE
+    )
+  }
+)
+
+function_checks
+
+stopifnot(all(function_checks))
+```
+
+All nine reusable functions were successfully sourced and validated for availability, confirming that the updated analytical script retained the four original Gene Explorer Functions alongside the five newly implemented Phenotype Explorer Functions.
+
+#### Regression Testing
+
+- Following the incorporation of the phenotype-specific analytical functions, Gene Explorer was relaunches to assess backward compatibility.
+
+- The existing visualisation remained operational, providing evidence that the additional functions did not interfere with its established functionality.
+
+#### Computational Validation of the New Functions
+
+The new implemented functions are evaluated against previously validated results to ensure consistency between the development notebook and the modular analytical script.
+
+```{r}
+source("R/data_functions.R")
+
+record_subsets <- split_phenotype_records(phenotype_data)
+
+phenotype_choices <- get_phenotype_choices(phenotype_data)
+
+function_grouped_data <- group_phenotype_models(
+  record_subsets$valid
+)
+
+function_plot_data <- prepare_phenotype_plot(
+  reference_impc
+)
+
+modular_checks <- c(
+  valid_records_preserved =
+    nrow(record_subsets$valid) == 28590,
+  
+  unresolved_records_preserved =
+    nrow(record_subsets$unresolved) == 70,
+  
+  unique_selector_ids =
+    anyDuplicated(unname(phenotype_choices)) == 0,
+  
+  selector_coverage =
+    setequal(
+      unname(phenotype_choices),
+      unique(phenotype_valid$parameter_id)
+    ),
+  
+  grouping_results_consistent =
+    identical(
+      function_grouped_data,
+      grouped_phenotype_data
+    ),
+  
+  plotting_results_preserved =
+    nrow(function_plot_data) == 130,
+  
+  original_analysis_counts_preserved =
+    sum(function_plot_data$n_analyses) == 142,
+  
+  unique_models_preserved =
+    n_distinct(function_plot_data$plot_label) == 130,
+  
+  correct_score_ranking =
+    all(diff(function_plot_data$score) <= 0)
+)
+
+modular_checks
+
+stopifnot(all(modular_checks))
+```
+
+- All 9 computational validation checks returned TRUE, confirming that the modular analytical functions reproduced the previously validated outputs.
+
+- The functions preserved all 28,590 records with available parameter identifiers and 70 unresolved records, maintained phenotype selector coverage and reproduced the original grouping results.
+
+- For the reference phenotype, all 130 knockout models and 142 analysis records were retained, with statistical scores correctly ranked.
+
+### Dashboard Integration and Interface Development
+
+We are now going to integrate Phenotype Explorer into the actual R Shiny application. The second tab will include:
+
+- Searchable phenotype selection using names and parameter IDs.
+
+- Independent significance threshold, life stage and statistical status filters.
+
+- Summary cards for knockout models, significant results and analysis records.
+
+- Statistical result coverage.
+
+- Interactive ranked horizontal dot plot with vertical scrolling.
+
+- Searchable results table and CSV export.
+
+- Separate access to the 70 unresolved parameter records.
+
+Gene Explorer will retain its existing functionality, and both tabs will share the same PHENOME design.
+
+#### Application Backup and Version Preservation
+
+Prior to dashboard integration, the existing Gene Explorer application was backed up outside the project directory. File existence and content equivalence checks returned TRUE, confirming an identical restoration copy was retained before modifying the application.
+
+#### Integration of Phenotype Explorer
+
+Phenotype Explorer was integrated into the existing app.R script as an independent navigation panel. Separate input identifiers, reactive expressions and output components were implemented to prevent interference between the two visualisations. Shared analytical functions and styling maintained consistency across the application without replacing the existing Gene Explorer functionality.
+
+#### Initial Application Testing
+
+The combined application was successfully launched, with Gene Explorer and Phenotype Explorer accessible through separate navigation tabs. Initial testing using Pupil Shape reproduced the previously validated analytical results.
+
+| Validation component             | Observed result |
+|----------------------------------|-----------------|
+| Knockout models                  | 130             |
+| Grouped significant results      | 1               |
+| Original analysis records        | 142             |
+| Significant analysis records     | 1               |
+| Non-significant analysis records | 141             |
+| Reported-zero p-values           | 0               |
+| Missing p-values                 | 0               |
+
+These results demonstrated consistency between the development notebook and the integrated dashboard for the reference phenotype.
+
+#### User Interface Refinement
+
+- The dashboard interface was refined to improve navigation, readability and visual consistency across both visualisations.
+
+- Distinct navigation tabs, descriptive scientific headings, standardised sidebar titles, consistent colour coding and improved typographical hierarchy were introduced.
+
+- Additional spacing and larger analytical card headings were implemented to improve the separation of information.
+
+- These modifications were restricted to interface presentation, with the existing analytical server code preserved during the design updates.
+
+#### Reproducible Project Structure
+
+- The application was maintained within a single RStudio project, with reusable analytical functions, interface components, styling and source datasets stored in separate files.
+
+- Relative file paths were retained to support execution across different computing environments without requiring machine-specific path modifications.
+
+### Additional Functionality – Research-Priority Gene Panel
+
+#### Validation of Research-Priority Genes
+
+```{r}
+library(dplyr)
+
+source("R/data_functions.R")
+
+research_data <- prepare_data(
+  load_data("Group14_Cleaned_Imputed_Dataset.csv"),
+  alpha = 0.0001
+)
+
+priority_genes <- c(
+  "Grk5",
+  "Rhbdl2",
+  "Scx",
+  "Muc5ac",
+  "Parpbp"
+)
+
+priority_summary <- research_data |>
+  filter(gene_symbol %in% priority_genes) |>
+  group_by(gene_symbol) |>
+  summarise(
+    accession_ids = n_distinct(gene_accession_id),
+    knockout_models = n_distinct(
+      gene_accession_id,
+      model_label
+    ),
+    phenotypes = n_distinct(
+      parameter_id[
+        !is.na(parameter_id) &
+          trimws(parameter_id) != ""
+      ]
+    ),
+    analysis_records = n(),
+    .groups = "drop"
+  )
+
+print(as.data.frame(priority_summary), row.names = FALSE)
+
+priority_checks <- c(
+  all_genes_present = all(
+    priority_genes %in% research_data$gene_symbol
+  ),
+  unique_requested_genes =
+    anyDuplicated(priority_genes) == 0,
+  unique_accession_per_gene =
+    all(priority_summary$accession_ids == 1)
+)
+
+priority_checks
+
+setdiff(priority_genes, research_data$gene_symbol)
+```
+
+All five research-priority genes were successfully identified within the cleaned dataset, with each gene corresponding to a unique accession identifier and knockout model. A total of 439 analysis records were identified across the five genes. Phenotype coverage varied considerably, ranging from one parameter for Muc5ac to 128 parameters for Scx. All three validation checks returned TRUE, confirming gene availability, uniqueness of the requested gene list, and unambiguous accession identifier mapping.
+
+#### Creation of a Reproducible Gene Panel
+
+Rather than repeatedly hard-coding the five gene symbols throughout the application, we will maintain a separate configuration file that can be reused across all three visualisations. Maintaining the gene list independently of the application logic allows the research panel to be updated without modifying the underlying statistical methodology.
+
+```{r}
+dir.create(
+  "config",
+  showWarnings = FALSE
+)
+
+priority_gene_panel <- data.frame(
+  gene_symbol = priority_genes
+)
+
+write.csv(
+  priority_gene_panel,
+  file.path("config", "research_priority_genes.csv"),
+  row.names = FALSE
+)
+```
+
+```{r}
+priority_file <- file.path(
+  "config",
+  "research_priority_genes.csv"
+)
+
+saved_gene_panel <- read.csv(priority_file)
+
+configuration_checks <- c(
+  file_exists = file.exists(priority_file),
+  
+  correct_gene_count =
+    nrow(saved_gene_panel) == 5,
+  
+  gene_symbols_preserved =
+    identical(
+      saved_gene_panel$gene_symbol,
+      priority_genes
+    ),
+  
+  no_duplicate_genes =
+    anyDuplicated(saved_gene_panel$gene_symbol) == 0,
+  
+  all_genes_available =
+    all(
+      saved_gene_panel$gene_symbol %in%
+        research_data$gene_symbol
+    )
+)
+
+configuration_checks
+
+stopifnot(all(configuration_checks))
+```
+
+#### Development of the Research-Priority Gene Filter
+
+The research-priority gene configuration was linked to the cleaned dataset using gene symbols to retrieve the corresponding accession identifiers. Identifier-based filtering was adopted to ensure consistent biological selection whilst preserving access to the complete dataset.
+
+```{r}
+
+priority_panel <- read.csv(
+  file.path("config", "research_priority_genes.csv")
+)
+
+priority_gene_lookup <- research_data |>
+  filter(gene_symbol %in% priority_panel$gene_symbol) |>
+  distinct(gene_symbol, gene_accession_id) |>
+  arrange(gene_symbol)
+
+print(
+  as.data.frame(priority_gene_lookup),
+  row.names = FALSE
+)
+
+priority_gene_ids <- priority_gene_lookup$gene_accession_id
+
+priority_records <- research_data |>
+  filter(gene_accession_id %in% priority_gene_ids)
+
+filter_checks <- c(
+  five_gene_identifiers =
+    length(priority_gene_ids) == 5,
+  
+  unique_gene_identifiers =
+    anyDuplicated(priority_gene_ids) == 0,
+  
+  correct_gene_selection =
+    setequal(
+      unique(priority_records$gene_symbol),
+      priority_panel$gene_symbol
+    ),
+  
+  all_priority_records_preserved =
+    nrow(priority_records) == 439,
+  
+  full_dataset_preserved =
+    nrow(research_data) == 28660
+)
+
+filter_checks
+
+stopifnot(all(filter_checks))
+```
+
+The filter will behave like this:
+
+| Selection mode | Gene Explorer | Phenotype Explorer |
+|----|----|----|
+| All available genes | Complete gene selector | All matching knockout models |
+| Research-priority genes | Five requested genes | Matching models from the five requested genes |
+
+All five research-priority genes were successfully mapped to unique MGI accession identifiers. Identifier-based filtering retrieved all 439 associated analysis records whilst preserving the complete dataset of 28660 records. All five validation checks returned TRUE, confirming accurate gene selection, identifier uniqueness and data preservation. These findings support the integration of an optional research-priority filter without restricting access to the wider IMPC dataset.
+
+#### Integration of Research-Priority Filters
+
+An optional research-priority gene selection mode was designed for integration into Gene Explorer and Phenotype Explorer. The proposed functionality enables targeted investigation of the five requested genes whilst retaining unrestricted exploration as the default selection mode.
+
+Phenotype explorer must handle cases where none of the five priority genes have been assessed for a selected phenotype. An informative message should appear, rather than an application error.
+
+Filtering is based on validated gene accession identifiers retrieved from the central configuration file.
+
+#### Phenotype Explorer Filter Validation
+
+The research-priority gene filter was evaluated within Phenotype Explorer to assess whether restricting the gene panel correctly updated biological coverage, statistical classifications, graphical outputs and detailed analysis records. The full dataset remained accessible through the unrestricted selection mode.
+
+The research-priority filter successfully restricted phenotype-specific analysis to the five designated genes. Testing confirmed that knockout model counts, analysis records, statistical coverage, interactive plots and detailed results tables updated correctly when switching between selection modes.
+
+Returning to the unrestricted mode restored the complete phenotype-specific results, whilst Gene Explorer retained its independent selection settings.
+
+#### Dynamic Phenotype Dropdown Refinement
+
+The phenotype selector will dynamically update according to the active gene selection mode, ensuring that researchers can immediately access phenotypes with available analysis records for their selected gene panel.
+
+```{r}
+priority_phenotype_records <- priority_records |>
+  dplyr::filter(
+    !is.na(parameter_id),
+    nzchar(trimws(parameter_id))
+  )
+
+priority_phenotype_choices <- priority_phenotype_records |>
+  dplyr::distinct(parameter_id, parameter_name) |>
+  dplyr::arrange(parameter_name, parameter_id)
+
+priority_phenotype_summary <- data.frame(
+  priority_genes = dplyr::n_distinct(
+    priority_phenotype_records$gene_accession_id
+  ),
+  valid_parameter_ids = dplyr::n_distinct(
+    priority_phenotype_records$parameter_id
+  ),
+  unique_phenotype_names = dplyr::n_distinct(
+    priority_phenotype_records$parameter_name
+  ),
+  available_analysis_records = nrow(
+    priority_phenotype_records
+  )
+)
+
+print(priority_phenotype_summary)
+```
+
+The five research-priority genes were associated with 439 analysis records, comprising 272 distinct parameter identifiers and 251 unique phenotype names. All records contained usable parameter identifiers. The restricted phenotype selector should contain 272 parameter-specific options, preserving distinctions between phenotypes with identical names but different identifiers.
+
+#### Dynamic Phenotype Selector Integration
+
+- The phenotype selector was modified within app.R to dynamically update its available options according to the active gene selection mode. Research-priority mode restricts the selector to phenotypes with available records for at least one of the five designated genes.
+
+- The existing phenotype selection is retained where compatible with the active gene panel; otherwise, an available phenotype is automatically selected.
+
+- A dynamic phenotype count was also introudced to communicate the available coverage to users.
+
+#### Implementation Summary
+
+| Component | Implementation | Purpose |
+|----|----|----|
+| Reactive phenotype selector | `available_phenotypes()` | Determines available phenotype options |
+| Priority phenotype choices | `ph_priority_choices` | Restricts selection to relevant parameter IDs |
+| Dynamic selector update | `observeEvent()` | Updates choices when the gene panel changes |
+| Selection retention | Parameter ID matching | Preserves compatible phenotype selections |
+| Dynamic coverage count | `ph_available_count` | Communicates available phenotype options |
+| Reactive safeguards | `req()` and `freezeReactiveValue()` | Prevents outdated selections during updates |
+
+### Final Application Validation and Reproducibility
+
+Following successful analytical development and dashboard integration, final application testing was undertaken to assess the functionality, statistical consistency, data accessibility and reproducibility of Phenotype Explorer. Regression testing was also included to ensure that the integration did not adversely affect Gene Explorer.
+
+#### Testing the IMPC significance threshold
+
+We can launch the application in the browser using the code: shiny::runApp(launch.browser = TRUE) or shiny::runApp()
+
+#### Testing the Conventional Exploratory Threshold
+
+All eight validation checks passed for the conventional exploratory significance threshold (p \< 0.05). Significant analysis records increased from one to four, whilst non-significant records decreased from 141 to 138. The original p-values, transformed statistical scores and knockout model coverage remained unchanged. The graphical threshold indicator, significance highlighting and tooltip classifications updated correctly, confirming consistent reactive statistical functionality.
+
+#### Validation of Life Stage and Statistical Status Filters
+
+The mouse life stage and statistical status filters were evaluated to ensure that users could investigate specific subsets of phenotypic associations without modifying the underlying dataset. Particular attention was given to consistency between graphical outputs, summary statistics and detailed analysis records.
+
+#### Statistical status filter validation.
+
+Functional testing confirmed both significance thresholds correctly uupdated statistical classifications and the transformed cutoff line without modifying the original p-values. Changing the threshold from 0.0001 to 0.05 increased the number of significant analysis records from 1 to 4. Statistical status filtering correctly restricted the displayed plot and detailed results table, whilst the summary cards and coverage indicators retained their pre-filter counts.
+
+Empty selections were handled without application errors.
+
+#### Unresolved Parameter Record Validation
+
+The handling of unresolved parameter records was evaluated to ensure that records lacking usable parameter identifiers remained accessible for inspection and export without being incorrectly assigned to phenotype-specific analyses.
+
+#### Research-Priority Integration Summary
+
+The research-priority functionality was successfully integrated into both Gene Explorer and Phenotype Explorer. The implementation enables targeted investigation of Grk5, Muc5ac, Parpbp, Rhbdl2 and Scx whilst preserving unrestricted access to the complete dataset.
+
+Identifier-based filtering, external configuration and dynamic selection controls improve usability, reproducibility and flexibility without modifying the underlying data or statistical methodology.
+
+#### Unresolved Parameter Record Validation
+
+- The unresolved parameter records were evaluated to ensure that analysis records lacking usable parameter identifiers remained accessible for inspection and export without being incorrectly assigned to phenotype-specific analyses.
+
+- Functional testing confirmed that all 70 unresolved parameter records remained independently accessible for inspection and CSV export.
+
+- Changes to phenotype selection, gene selection mode and other biological filters did not affect the unresolved record count.
+
+- Statistical classifications responded correctly to the active significance threshold, maintaining data transparency and preventing inappropriate phenotype assignments without permanently excluding unresolved records.
+
+#### Gene Explorer Regression Testing
+
+- Conducted to ensure that the development of Phenotype Explorer and the integration of research-priority filters did not compromise the existing functionality or statistical accuracy of Gene Explorer
+
+- Regression testing confirmed that Gene Explorer retained its original functionality following the integration of Phenotype Explorer and ther esearch-priority selection controls.
+
+- The Nxn knockout model reproduced the expected phenotype counts, analysis record counts, and statistical classifications.
+
+- Interactive plots, tooltips, detailed results tables and CSV exports remained functional, and selection controls operated independently across both visualisations.
+
+#### Application Reproducibility Validation.
+
+- Application reproducibility was assessed by launching the dashboard within a fresh R session using the existing RStudio Project, relative file paths, reusable analytical functions, and external research-priority configuration.
+
+- Run the QMD and then in the console, run shiny::runApp(launch.browser = TRUE)
+
+- Restart the R session, do not manually run any previous data preparation chunks or load objects into the environment. The application should independently initialise everything it requires.
+
+The application successfully launched within a fresh R session without requiring manual data preparation or previously loaded environmental objects.
+
+Relative file paths, reusable analytical functions, external configuration and the shared stylesheet enabled independent application initialisation.
+
+Both visualisations, research-priority filters, and dynamic selection controls remained functional, confirming reproducibility within the current RStudio Project environment.
+
+### Final Development / Implementation Summary
+
+- Developed and integrated Phenotype Explorer within the PHENOME \| IMPC dashboard to investigate phenotype-specific knockout associations.
+
+- Implemented a ranked horizontal dot plot, dynamic summary statistics, interactive filters, detailed biological metadata and CSV exports.
+
+- Incorporated research-priority filtering for five designated genes, retaining all 439 associated analysis records whilst preserving unrestricted dataset access.
+
+- Addressed parameter identifier ambiguity, repeated analyses, statistical interpretation, data preservation and interface usability.
+
+- Retained all 70 unresolved parameter records separately for inspection and export.
+
+- Successfully completed functional, statistical, regression and fresh-session testing, confirming analytical consistency and reproducibility within the current project environment.
+
+| Component | Implementation | Purpose and justification |
+|----|----|----|
+| Biological question | Phenotype → Knockout models | Identifies gene knockouts statistically associated with a selected phenotype. |
+| Data source | Cleaned and imputed Group 14 IMPC dataset | Ensures consistency with Gene Explorer and the validated data cleaning pipeline. |
+| Phenotype selection | Searchable phenotype name and parameter ID | Distinguishes phenotypes sharing identical names but different parameter identifiers. |
+| Knockout model identification | Gene accession ID, allele symbol and strain | Distinguishes biologically distinct knockout models of the same gene. |
+| Repeated analyses | Grouping of matching model, phenotype, life stage and statistical results | Reduces redundant graphical representation whilst retaining original analysis identifiers and counts. |
+| Statistical transformation | −log₁₀(p-value) | Facilitates visual comparison of statistical evidence across knockout models. |
+| Visualisation type | Ranked horizontal dot plot | Enables intuitive comparison of statistical scores across knockout models. |
+| Statistical ranking | Descending maximum displayed statistical score per model | Prioritises models exhibiting the strongest displayed statistical evidence. |
+| Significance thresholds | IMPC convention (p \< 0.0001) and conventional exploratory threshold (p \< 0.05) | Supports alternative statistical classifications without modifying original p-values. |
+| Significance highlighting | Teal for significant and slate grey for non-significant results | Provides immediate visual differentiation between statistical classifications. |
+| Threshold indicator | Gold dashed vertical reference line | Identifies the active transformed significance cutoff and responds dynamically to threshold selection. |
+| Dynamic summary statistics | Knockout models, grouped significant results and original analysis records | Distinguishes biological coverage from grouped statistical results and individual records. |
+| Statistical coverage | Significant, non-significant, reported-zero and missing p-values | Provides transparent reporting of statistical result availability. |
+| Research-priority gene selection | Optional panel comprising Grk5, Muc5ac, Parpbp, Rhbdl2 and Scx | Supports targeted biological investigation whilst maintaining unrestricted dataset access. |
+| External gene configuration | `config/research_priority_genes.csv` | Separates research-priority gene definitions from application logic, supporting maintainability and reproducibility. |
+| Identifier-based filtering | Validated gene accession identifier mapping | Ensures that research-priority filtering uses stable biological identifiers rather than relying solely on gene symbols. |
+| Dynamic phenotype selector | Reactive selection of 1,763 unrestricted or 272 research-priority parameter IDs | Restricts phenotype options to those with available analysis records within the selected gene panel. |
+| Research-priority coverage | Five genes, 439 analysis records, 272 parameter IDs and 251 unique phenotype names | Establishes the validated analytical coverage of the designated research-priority panel. |
+| Selection retention | Retention of compatible phenotype selections when switching gene panels | Prevents unnecessary selection resets and improves continuity during comparative investigation. |
+| Dynamic availability indicators | Automatically calculated gene and phenotype counts | Communicates the available biological coverage of the active selection mode. |
+| Mouse life stage filter | Dynamic developmental stage selection based on phenotype and gene panel | Supports stage-specific investigation whilst restricting choices to available developmental stages. |
+| Statistical status filter | Independent result classification selection | Enables targeted investigation of statistical results without altering pre-status-filter summary statistics. |
+| Model labelling | Compact gene labels with numbered model identifiers | Improves readability whilst distinguishing multiple models of the same gene. |
+| Interactive tooltips | Detailed biological identifiers and statistical metadata | Provides contextual information without overcrowding the plot. |
+| Dynamic plot sizing | Model-dependent plot height and vertical scrolling | Maintains readability without arbitrarily restricting the number of displayed models. |
+| Missing and reported-zero p-values | Excluded from numerical plotting but retained in detailed records | Prevents undefined or non-finite logarithmic transformations whilst preserving data accessibility. |
+| Empty-result handling | Informative messages and zero-count indicators | Prevents application errors and distinguishes unavailable results from statistically non-significant findings. |
+| Unresolved parameter identifiers | Separate interactive table containing 70 records | Avoids unsupported phenotype assignments whilst retaining access to unresolved records independently of biological and statistical status filters. |
+| Detailed results table | Searchable and sortable individual analysis records | Supports investigation of underlying statistical and biological information. |
+| Data export | Downloadable CSV files containing filtered records, active significance threshold and gene selection mode | Supports downstream analysis, transparent record selection and traceability of analytical settings. |
+| Unresolved record export | Separate downloadable CSV containing all 70 unresolved records | Ensures unresolved data remain accessible without incorporation into unsupported phenotype comparisons. |
+| Statistical interpretation | Explicit methodological guidance | Clarifies that transformed p-values represent statistical evidence rather than effect magnitude or direction. |
+| Graphical limitation | Potential overlap of results with identical coordinates | Acknowledges graphical limitations whilst preserving individual results in the detailed table. |
+| Dashboard integration | Independent navigation panel within PHENOME \| IMPC | Supports separate biological investigations within a unified application. |
+| Reactive independence | Separate biological and statistical input controls for each visualisation | Prevents selections within one visualisation from unintentionally affecting another. |
+| Reactive safeguards | Input validation and controlled reactive updates | Prevents incompatible or outdated selections during dynamic filtering. |
+| User interface | Consistent navy, teal, slate and pearl styling through a shared CSS stylesheet | Maintains visual coherence and readability across dashboard components. |
+| Interface refinement | Enlarged section headings, improved control spacing and consistent typography | Establishes a clearer visual hierarchy and improves navigation through biological and statistical settings. |
+| Stylesheet versioning | File modification-based CSS version identifier | Reduces the likelihood of outdated cached styles being displayed following interface modifications. |
+| Reproducibility | Reusable functions, relative paths, external configuration and modular project structure | Supports maintainability and independent application initialisation when required project files and packages are available. |
+| Quality assurance | Computational validation, statistical filter testing, CSV export validation and interactive application checks | Evaluates analytical accuracy, data preservation and application functionality. |
+| Regression testing | Comparison of Gene Explorer outputs against previously validated reference results | Confirms that Phenotype Explorer development and research-priority integration did not disrupt existing functionality. |
+| Fresh-session validation | Successful application launch following R session restart | Demonstrates independent initialisation without reliance on previously loaded environmental objects within the tested project environment. |

@@ -1,0 +1,1212 @@
+
+/* PHENOME | IMPC — Group 14 */
+
+/* 1. Design system */
+
+:root {
+  --navy: #142B40;
+  --teal: #237C80;
+  --pearl: #F2F4F7;
+  --white: #FFFFFF;
+  --slate: #64748B;
+  --gold: #C28B52;
+  --border: #E2E8F0;
+}
+
+/* 2. Global typography */
+
+body {
+  background-color: var(--pearl);
+  color: var(--navy);
+  font-family: Inter, Arial, sans-serif;
+  font-size: 16px;
+}
+
+h1, h2, h3, h4 {
+  color: var(--navy);
+  font-weight: 650;
+  letter-spacing: -0.5px;
+  margin-bottom: 6px;
+}
+
+/* 3. Navigation bar */
+
+.navbar {
+  background-color: var(--navy) !important;
+  padding: 12px 24px;
+  box-shadow: 0 2px 8px rgba(20, 43, 64, 0.08);
+}
+
+.navbar-brand {
+  font-weight: 700;
+  letter-spacing: 2px;
+  font-size: 20px;
+  color: var(--white) !important;
+  margin-right: 28px;
+}
+
+.navbar .navbar-nav {
+  gap: 8px;
+}
+
+.navbar .nav-link {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #D4E0E8 !important;
+  font-size: 15px;
+  font-weight: 500;
+  padding: 11px 16px !important;
+  border: 1px solid #526778 !important;
+  border-radius: 7px;
+  background-color: transparent;
+  cursor: pointer;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.navbar .nav-link:hover {
+  color: var(--white) !important;
+  background-color: #254258;
+  border-color: #78909F !important;
+}
+
+.navbar .nav-link.active {
+  color: var(--white) !important;
+  background-color: var(--teal) !important;
+  border-color: #47999C !important;
+  font-weight: 600;
+  box-shadow: none !important;
+}
+
+.navbar .nav-link:focus-visible {
+  outline: 2px solid #A9DDDF;
+  outline-offset: 3px;
+}
+
+.navbar .nav-link i,
+.navbar .nav-link svg {
+  font-size: 15px;
+}
+
+/* 4. Sidebar layout */
+
+.sidebar {
+  background-color: var(--white) !important;
+  border-right: 1px solid var(--border);
+}
+
+.sidebar .sidebar-content {
+  gap: 16px !important;
+  padding: 24px 22px;
+}
+
+.sidebar hr {
+  margin: 16px 0;
+  border-color: var(--border);
+  opacity: 1;
+}
+
+.sidebar .shiny-input-container {
+  margin-bottom: 12px;
+}
+
+/* Sidebar main title */
+
+.filter-heading {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 9px !important;
+  color: var(--navy) !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.3px;
+  line-height: 1.5;
+  margin-bottom: 16px !important;
+  white-space: nowrap;
+}
+
+.filter-heading span {
+  color: var(--navy) !important;
+  font-weight: 700 !important;
+}
+
+.filter-heading i,
+.filter-heading svg {
+  color: var(--teal) !important;
+  font-size: 16px !important;
+  flex-shrink: 0;
+  margin: 0 !important;
+}
+
+/* Sidebar section headings */
+
+.sidebar-section-heading {
+  display: block !important;
+  color: var(--teal) !important;
+  font-size: 17px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  line-height: 1.5 !important;
+  margin-top: 8px !important;
+  margin-bottom: 12px !important;
+  padding-bottom: 4px !important;
+  border-bottom: none !important;
+}
+
+/* 5. Input labels */
+
+.control-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--navy);
+  margin-bottom: 7px;
+}
+
+/* Research-priority gene selection controls */
+
+#gene_scope,
+#ph_gene_scope {
+  margin-top: 4px !important;
+  margin-bottom: 10px !important;
+}
+
+#gene_scope > .control-label,
+#ph_gene_scope > .control-label {
+  display: block;
+  margin-bottom: 12px !important;
+}
+
+#gene_scope .shiny-options-group,
+#ph_gene_scope .shiny-options-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+#gene_scope .radio,
+#ph_gene_scope .radio,
+#gene_scope .form-check,
+#ph_gene_scope .form-check {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+#gene_scope .radio label,
+#ph_gene_scope .radio label,
+#gene_scope .form-check-label,
+#ph_gene_scope .form-check-label {
+  color: var(--navy);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.6;
+  cursor: pointer;
+}
+
+#gene_scope input[type="radio"],
+#ph_gene_scope input[type="radio"] {
+  accent-color: var(--teal);
+  cursor: pointer;
+}
+
+#gene_scope input[type="radio"]:checked,
+#ph_gene_scope input[type="radio"]:checked {
+  background-color: var(--teal);
+  border-color: var(--teal);
+}
+
+/* Gene availability information */
+
+#gene_scope_note,
+#ph_scope_note {
+  color: var(--slate);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+.sidebar .method-note:has(#gene_scope_note),
+.sidebar .method-note:has(#ph_scope_note) {
+  margin-top: 4px !important;
+  margin-bottom: 12px !important;
+  padding: 12px 14px;
+}
+
+/* Selection controls */
+
+.form-control,
+.form-select,
+.selectize-input {
+  background-color: #F8FAFC;
+  border: 1px solid var(--border) !important;
+  border-radius: 8px !important;
+  padding: 9px 12px;
+  font-size: 15px;
+  box-shadow: none !important;
+}
+
+.selectize-control,
+.selectize-input input,
+.selectize-dropdown,
+.selectize-dropdown .option {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.form-select {
+  padding-right: 30px;
+}
+
+.selectize-input {
+  padding-right: 28px;
+}
+
+.selectize-input .item,
+.selectize-dropdown .option {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.selectize-input.focus,
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--teal) !important;
+  box-shadow: 0 0 0 3px rgba(35, 124, 128, 0.12) !important;
+}
+
+.selectize-dropdown {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(20, 43, 64, 0.08);
+}
+
+.selectize-dropdown .active {
+  background-color: #EDF6F6;
+  color: var(--navy);
+}
+
+/* 6. Main dashboard section labels */
+
+.section-eyebrow {
+  color: var(--teal);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+  margin-bottom: 5px;
+}
+
+/* Main page subtitle and spacing */
+
+.page-description {
+  display: block !important;
+  color: var(--slate) !important;
+  font-size: 15px !important;
+  font-weight: 400 !important;
+  line-height: 1.6 !important;
+  margin: 0 !important;
+  padding-top: 12px !important;
+  padding-bottom: 24px !important;
+}
+
+/* General section descriptions */
+
+.section-description {
+  color: var(--slate);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* 7. Dashboard cards */
+
+.card {
+  background-color: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(20, 43, 64, 0.035);
+}
+
+/* Analytical card headings */
+
+.card-header {
+  background-color: var(--white);
+  color: var(--navy) !important;
+  font-size: 19px !important;
+  font-weight: 650 !important;
+  letter-spacing: -0.2px !important;
+  line-height: 1.5 !important;
+  padding: 15px 20px !important;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Analytical card descriptions */
+
+.card .section-description {
+  color: var(--slate) !important;
+  font-size: 16px !important;
+  font-weight: 400 !important;
+  line-height: 1.6 !important;
+}
+
+.card-body {
+  padding: 16px 18px;
+  gap: 10px !important;
+}
+
+.card-body > p {
+  margin-bottom: 4px;
+}
+
+/* Selected biological entity */
+
+.card-body h3 {
+  font-size: 28px;
+  margin: 2px 0 !important;
+}
+
+#selected_model,
+#ph_parameter {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+#threshold_note,
+#ph_threshold {
+  color: var(--teal);
+  font-weight: 500;
+  font-size: 14px;
+}
+
+/* Compact summary cards */
+
+.metric-card {
+  background-color: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 15px 18px;
+  border-top: 3px solid var(--teal);
+}
+
+.metric-label {
+  color: var(--slate);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.metric-value {
+  color: var(--navy);
+  font-size: 32px;
+  font-weight: 700;
+  margin: 2px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Statistical coverage cards */
+
+.coverage-card {
+  padding: 10px 14px;
+  border-radius: 8px;
+  background-color: #F8FAFC;
+  border: 1px solid #EEF2F6;
+}
+
+.coverage-label {
+  font-size: 14px;
+  color: var(--slate);
+}
+
+.coverage-value {
+  font-size: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 8. Methodological information */
+
+.method-note {
+  color: var(--slate);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* Sidebar information panel */
+
+.sidebar .method-note {
+  background-color: #F2F4F7;
+  border: 1px solid #E8EDF2;
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  margin-top: 4px;
+}
+
+.sidebar .method-note i,
+.sidebar .method-note svg {
+  color: var(--teal);
+  margin-right: 3px;
+}
+
+/* 9. Buttons */
+
+.btn-default,
+.btn-primary {
+  background-color: var(--teal);
+  border-color: var(--teal);
+  color: var(--white);
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 500;
+  padding: 9px 16px;
+}
+
+.btn-default:hover,
+.btn-primary:hover {
+  background-color: #1A6266;
+  border-color: #1A6266;
+  color: var(--white);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 3px;
+}
+
+/* 10. Consistent Plotly typography */
+
+.js-plotly-plot .main-svg text {
+  font-family: Arial, Helvetica, sans-serif !important;
+}
+
+.js-plotly-plot .hoverlayer text {
+  font-family: Arial, Helvetica, sans-serif !important;
+}
+
+/* 11. Interactive results tables */
+
+table.dataTable {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+table.dataTable thead th {
+  background-color: var(--navy);
+  color: var(--white);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 11px 12px;
+}
+
+table.dataTable tbody td {
+  font-size: 14px;
+  padding: 9px 12px;
+  border-bottom: 1px solid #EEF2F6;
+  vertical-align: middle;
+}
+
+table.dataTable tbody tr:hover {
+  background-color: #EDF6F6 !important;
+}
+
+.dataTables_wrapper {
+  font-size: 14px;
+}
+
+.dataTables_filter input {
+  background-color: #F8FAFC;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 10px;
+}
+
+.dataTables_length select {
+  min-width: 65px;
+  padding-right: 24px;
+}
+
+.dataTables_info {
+  color: var(--slate);
+  font-size: 14px;
+}
+
+.pagination .page-link {
+  font-size: 14px;
+  border-color: var(--border);
+}
+
+.pagination .active .page-link {
+  background-color: var(--teal);
+  border-color: var(--teal);
+  color: var(--white);
+}
+
+/* Scrollable plots */
+
+.plot-scroll {
+  max-height: 800px;
+  overflow-y: auto;
+  overflow-x: auto;
+}
+
+/* 12. Scrollbar styling */
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: #CBD5E1;
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background-color: #F8FAFC;
+}
+
+/* 13. Responsive navigation */
+
+@media (max-width: 991px) {
+  .navbar .navbar-nav {
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .navbar .nav-link {
+    margin-bottom: 4px;
+  }
+}
+
+/* Visualisation 3: responsive overview and detail scrolling */
+
+.cl-overview-container,
+.cl-detail-container {
+  width: 100%;
+  min-width: 0;
+}
+
+.cl-overview-container .plotly,
+.cl-detail-container .plotly {
+  width: 100% !important;
+}
+
+.cl-detail-container {
+  max-height: 680px;
+  overflow-y: auto;
+  overflow-x: auto;
+}
+
+.cl-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 8px 0;
+}
+
+.cl-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--slate);
+}
+
+.cl-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+}
+
+/* 14. Dashboard identity and navigation */
+
+.phenome-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.phenome-brand > i,
+.phenome-brand > svg {
+  color: #82C7C8;
+  font-size: 26px;
+}
+
+.phenome-brand-name {
+  display: block;
+  color: white;
+  font-size: 19px;
+  font-weight: 750;
+  letter-spacing: 2px;
+  line-height: 1.2;
+}
+
+.phenome-brand-subtitle {
+  display: block;
+  color: #B7C9D7;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  line-height: 1.5;
+}
+
+.navbar {
+  padding: 16px 24px;
+}
+
+.navbar .nav-link {
+  border-color: transparent !important;
+  font-size: 14px;
+}
+
+.navbar .nav-link.active {
+  border-color: #47999C !important;
+}
+
+.navbar .nav-link:hover {
+  background: #254258;
+}
+
+/* 15. Overview page */
+
+.phenome-home {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 24px clamp(12px, 3vw, 44px) 28px;
+}
+
+/* Hero section */
+
+.home-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+  background: linear-gradient(
+    125deg,
+    #142B40 20%,
+    #1E4056 100%
+  );
+  border-radius: 18px;
+  padding: clamp(28px, 5vw, 64px);
+  color: #FFFFFF;
+  overflow: hidden;
+}
+
+.home-kicker {
+  color: #94D3D3;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  margin-bottom: 16px;
+}
+
+.home-hero h1 {
+  color: #FFFFFF;
+  font-size: clamp(30px, 4vw, 52px);
+  line-height: 1.13;
+  font-weight: 720;
+  letter-spacing: -1.4px;
+  max-width: 740px;
+  margin: 0 0 20px;
+}
+
+.home-hero p {
+  color: #D1DFE9;
+  font-size: 17px;
+  line-height: 1.7;
+  max-width: 650px;
+  margin-bottom: 25px;
+}
+
+.home-illustration {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.home-illustration svg {
+  width: 100%;
+  max-width: 255px;
+  max-height: 320px;
+}
+
+.home-start.btn {
+  background: #E5F4F3;
+  color: var(--navy);
+  border: 1px solid #E5F4F3;
+  border-radius: 8px;
+  padding: 12px 19px;
+  font-weight: 650;
+}
+
+.home-start.btn:hover {
+  background: #BCE3E0;
+  color: var(--navy);
+}
+
+.home-start i,
+.home-start svg {
+  margin-left: 8px;
+}
+
+/* Dataset statistics */
+
+.home-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 22px 0 40px;
+}
+
+.home-metric {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  min-width: 0;
+}
+
+.home-metric > i,
+.home-metric > svg {
+  color: var(--teal);
+  font-size: 20px;
+  margin-bottom: 4px;
+}
+
+.home-metric strong {
+  font-size: clamp(25px, 3vw, 34px);
+  color: var(--navy);
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-metric span {
+  color: var(--slate);
+  font-size: 14px;
+}
+
+/* Exploration section */
+
+.home-section h2 {
+  color: var(--navy);
+  font-size: clamp(24px, 2.5vw, 30px);
+  font-weight: 650;
+  margin: 0 0 20px;
+}
+
+.home-modules {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 18px;
+}
+
+/* Refined exploration cards */
+
+.home-module.btn {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  white-space: normal;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 230px;
+  background: var(--white);
+  color: var(--navy);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 24px;
+  font-family: inherit;
+  letter-spacing: normal;
+  box-shadow: 0 2px 8px rgba(20, 43, 64, 0.04);
+  transition:
+    transform 0.16s ease,
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.home-module.btn:hover {
+  background: var(--white);
+  color: var(--navy);
+  border-color: var(--teal);
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(20, 43, 64, 0.08);
+}
+
+/* Vertical card layout */
+
+.home-module-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  gap: 12px;
+}
+
+.home-module-icon {
+  display: grid;
+  place-items: center;
+  background: #E6F2F2;
+  color: var(--teal);
+  border-radius: 10px;
+  width: 46px;
+  height: 46px;
+  font-size: 21px;
+  flex-shrink: 0;
+}
+
+/* Consistent card titles */
+
+.home-module-title {
+  display: block;
+  width: 100%;
+  color: var(--navy);
+  font-family: inherit;
+  font-size: 21px;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.3px;
+  margin: 0;
+}
+
+/* Consistent card descriptions */
+
+.home-module-description {
+  display: block;
+  width: 100%;
+  color: var(--slate);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.6;
+  margin: 0 0 8px;
+}
+
+/* Aligned navigation links */
+
+.home-module-link {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  color: var(--teal);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* Statistical transparency */
+
+.home-method {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 22px;
+  margin: 24px 0;
+}
+
+.home-method > i,
+.home-method > svg {
+  color: var(--teal);
+  font-size: 24px;
+  margin-top: 4px;
+}
+
+.home-method h3 {
+  font-size: 18px;
+  margin: 0 0 6px;
+}
+
+.home-method p {
+  color: var(--slate);
+  margin: 0;
+  line-height: 1.6;
+}
+
+/* Academic footer */
+
+.home-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 5px;
+  background: var(--navy);
+  color: #CBD5E1;
+  border-radius: 12px;
+  padding: 22px;
+  font-size: 13px;
+}
+
+.home-footer strong {
+  color: var(--white);
+  letter-spacing: 1.5px;
+}
+
+/* 16. Shared interface refinement */
+
+.sidebar .sidebar-content {
+  gap: 12px !important;
+  padding: 20px 18px;
+}
+
+.sidebar .shiny-input-container {
+  margin-bottom: 8px;
+}
+
+.sidebar hr {
+  margin: 12px 0;
+}
+
+.card {
+  min-width: 0;
+  box-shadow: 0 3px 12px rgba(20, 43, 64, 0.045);
+}
+
+.metric-card {
+  border-top: 3px solid var(--teal);
+  min-width: 0;
+}
+
+.card-header {
+  letter-spacing: -0.35px !important;
+}
+
+.cl-overview-container {
+  max-width: 100%;
+}
+
+/* Keyboard navigation accessibility */
+
+.btn:focus-visible,
+.home-module.btn:focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 3px;
+}
+
+/* Gene clustering selection controls */
+
+#cl_scope .shiny-options-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+#cl_scope input[type="radio"] {
+  accent-color: var(--teal);
+}
+
+/* Responsive layout */
+
+@media (max-width: 1000px) {
+  .home-modules {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .home-hero {
+    grid-template-columns: 1fr;
+    padding: 28px;
+  }
+
+  .home-illustration {
+    display: none;
+  }
+
+  .home-modules {
+    grid-template-columns: 1fr;
+  }
+
+  .home-metric {
+    padding: 14px;
+  }
+
+  .home-metrics {
+    gap: 10px;
+  }
+
+  .phenome-brand-name {
+    font-size: 16px;
+  }
+
+  .phenome-brand-subtitle {
+    font-size: 8px;
+  }
+}
+
+/* Reduced-motion accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+  .home-module.btn {
+    transition: none;
+  }
+
+  .home-module.btn:hover {
+    transform: none;
+  }
+}
+
+
+
+/* 17. Final navigation refinement */
+
+.navbar {
+  padding: 18px 28px !important;
+}
+
+/* Align branding and navigation */
+
+.navbar > .container-fluid,
+.navbar > .container {
+  display: flex;
+  align-items: center !important;
+  column-gap: 40px;
+}
+
+/* Branding */
+
+.navbar-brand {
+  display: flex !important;
+  align-items: center !important;
+  flex-shrink: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.phenome-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+}
+
+/* Separate navigation from branding */
+
+.navbar .navbar-collapse {
+  align-items: center !important;
+  justify-content: flex-start;
+  padding-left: 32px !important;
+  margin-top: 0 !important;
+}
+
+.navbar .navbar-nav {
+  display: flex;
+  align-items: center !important;
+  gap: 18px;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+/* Navigation buttons */
+
+.navbar .nav-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.5;
+  padding: 13px 18px !important;
+  border-radius: 9px;
+  white-space: nowrap;
+}
+
+/* Navigation icons */
+
+.navbar .nav-link i,
+.navbar .nav-link svg {
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+/* Active navigation tab */
+
+.navbar .nav-link.active {
+  background-color: var(--teal) !important;
+  color: var(--white) !important;
+  border-color: #47999C !important;
+  font-weight: 600;
+}
+
+/* Accessible keyboard focus */
+
+.navbar .nav-link:focus-visible {
+  outline: 2px solid #A9DDDF;
+  outline-offset: 2px;
+}
+
+/* Responsive desktop navigation */
+
+@media (min-width: 992px) and (max-width: 1450px) {
+
+  .navbar > .container-fluid,
+  .navbar > .container {
+    column-gap: 28px;
+  }
+
+  .navbar .navbar-collapse {
+    padding-left: 20px !important;
+  }
+
+  .navbar .navbar-nav {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .navbar .nav-link {
+    font-size: 16px;
+    padding: 12px 14px !important;
+  }
+}
+
+/* Responsive mobile navigation */
+
+@media (max-width: 991px) {
+
+  .navbar {
+    padding: 14px 20px !important;
+  }
+
+  .navbar .navbar-collapse {
+    padding-left: 0 !important;
+    margin-top: 20px !important;
+  }
+
+  .navbar .navbar-nav {
+    align-items: stretch !important;
+    gap: 8px;
+  }
+
+  .navbar .nav-link {
+    justify-content: flex-start;
+    padding: 12px 16px !important;
+  }
+}

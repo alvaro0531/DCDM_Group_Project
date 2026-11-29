@@ -1,0 +1,1079 @@
+---
+title: "Group14_RShiny"
+format: html
+editor: visual
+---
+
+The six cleaned data files produced during the Group 14 data cleaning and management workflow were stored within the cleaned_data/ directory of the R Shiny project. This established a centralised data source for dashboard development. Visualisation 1 specifically utilised Group14_Cleaned_Imputed_Dataset.csv, containing 28,660 analysis records and 21 variables, from which nine relevant biological and statistical variables were subsequently selected.
+
+All data files were stored within the project directory and accessed using relative file paths rather than machine-specific absolute paths. A reusable data import function was implemented to support consistent and reproducible data loading throughout dashboard development.
+
+| Input file | Description | Used in Visualisation 1 |
+|------------------------|----------------------|---------------------------|
+| Group14_Cleaned_Imputed_Dataset.csv | Cleaned and imputed mouse phenotypic analysis dataset | Yes |
+| Remaining five cleaned files | Specify their exact filenames and contents | No |
+
+```{r}
+list.files("cleaned_data")
+```
+
+All six cleaned CSV datasets were successfully located within the project directory. Relative file paths were implemented to support portability and ensure that data retrieval does not depend on machine-specific directories.
+
+### Helper Functions
+
+The following reusable functions are developed and implemented throughout this document to standardise data preparation, statistical processing and gene-specific visualisation. The final function definitions are consolidated within R/data_functions.R for use across the dashboard.
+
+| Helper function | Purpose |
+|------------------------------------|------------------------------------|
+| `load_data()` | Imports cleaned datasets using relative file paths. |
+| `prepare_data()` | Prepares biological identifiers, statistical scores and significance classifications. |
+| `group_phenotypes()` | Groups matching phenotype results whilst preserving individual analysis records. |
+| `plot_gene_profile()` | Generates the gene-specific horizontal lollipop plot. |
+
+### Reusable Data Import Function
+
+A reusable data import function is developed to standardise the retrieval of the six cleaned CSV datasets required for R Shiny development. This means that we can enable consistent data import across the three visualisations, reduce code duplication and maintain portability through project-relative file paths.
+
+```{r}
+load_data <- function(filename) {
+  read.csv(file.path("cleaned_data", filename))
+}
+```
+
+The function accepts a filename as an argument and constructs its relative path within the cleaned_data directory, standardising the data import.
+
+```{r}
+impc <- load_data("Group14_Cleaned_Imputed_Dataset.csv")
+
+dim(impc)
+```
+
+### Identify the variables required for R Shiny
+
+```{r}
+names(impc)
+```
+
+All 21 variables are present, including the nine required for the initial visualisation development.
+
+1.  Gene-specific phenotype profile. Using a horizontal lollipop plot, we can select a knockout gene and display all tested phenotypes, highlighting those with statistically significant associations. So we need to select one knockout mouse, and R Shiny displays the statistical scores for every phenotype tested in the knockout. It will allow the researchers to examine many phenotype measurements simultaneously. Each phenotype is listed along the vertical axis, with its statistical score represented by a dot along the horizontal axis. We can incorporate several interactive features within R Shiny such as a searchable dropdown to select the knockout line, hover information displaying the phenotype, original p-value and relevant metadata, colour coding to distinguish significant and non-significant results, a dashed vertical line indicating the statistical significance threshold, and sorting from the strongest to weakest statistical evidence. We must do this for all the phenotypes tested.
+
+### Create the R Shiny dataset
+
+We will create a separate dataframe containing the relevant variables to preserve the original cleaned dataset and avoid unnecessary processing within the application.
+
+```{r}
+shiny_data <- impc[, c(
+  "analysis_id", "gene_accession_id", "gene_symbol", "allele_symbol", "strain_name", "parameter_id", "parameter_name", "p_value", "mouse_life_stage"
+)]
+
+dim(shiny_data)
+```
+
+### Assessment of statistical scores.
+
+Before we create our lollipop plot, we need to inspect the p-values to ensure that they can be visualised appropriately.
+
+The p-values were assessed for missing, zero, and out-of-range values before statistical transformation and visualisation of gene-phenotype associations.
+
+```{r}
+p <- shiny_data$p_value
+
+c(
+  missing = sum(is.na(p)),
+  zero = sum(p == 0, na.rm = TRUE),
+  invalid = sum(p < 0 | p > 1, na.rm = TRUE)
+)
+```
+
+The assessment identified 278 missing p-values and 214 zero p-values, with no values outside the valid range. Zero p-values requires special consideration because logarithmic transformation would produce infinite statistical scores.
+
+### Investigate zero p-values.
+
+```{r}
+min(p[p > 0], na.rm = TRUE)
+```
+
+Our dataset contains extremely small. p-values, so logarithmic transformation will help us visualise the statistical scores more effectively.
+
+```{r}
+shiny_data$score <- NA_real_
+
+positive <- !is.na(p) & p > 0
+
+shiny_data$score[positive] <- -log10(p[positive])
+
+summary(shiny_data$score)
+```
+
+The transformed statistical scores ranged from 0 to 34.8746. A total of 492 records were not transformed because their original p-values were either zero or missing.
+
+### Classification of statistical significance.
+
+Phenotypic associations were provisionally classified using a significance threshold of 0.05, with missing and zero p-values categorised separately.
+
+```{r}
+alpha <- 0.05
+
+shiny_data$significance <- ifelse(
+  is.na(p), "Missing",
+  ifelse(p == 0, "Reported zero",
+         ifelse(p < alpha, "Significant", "Non-significant"))
+)
+
+table(shiny_data$significance)
+```
+
+Using the provisional significance threshold of 0.05, 3,491 positive p-values were classified as significant and 24,677 as non-significant. Reported zero and missing p-values were categories separately.
+
+### Identification of knockout models.
+
+As a single gene may be associated with multiple knockout alleles and genetic backgrounds, selecting a gene symbol alone could combine phenotypic results from biologically distinct mouse models. To investigate this, unique combinations of gene identifiers, alleles and strains are examined before defining the interactive selection mechanism
+
+```{r}
+models <- unique(shiny_data[, c(
+  "gene_accession_id", "gene_symbol",
+  "allele_symbol", "strain_name"
+)])
+
+c(
+  genes = length(unique(models$gene_accession_id)),
+  model_combinations = nrow(models)
+)
+```
+
+The dataset contained 2851 unique gene identifiers and 3059 distinct combinations of gene identifierse, symbols, alleles and strains, indicating that gene-level selection alone may combine results from distinct knockout models.
+
+### Assessment of Multiple Knockout Models
+
+To determine whether an additional knockout model is necessary, the number of distinct model combinations associated with each gene identifier is examined. We are doing this because depending on the findings and subsequent validation, we could incorporate two connected dropdown menus into the dashboard.
+
+```{r}
+model_counts <- table(models$gene_accession_id)
+
+c(
+  single_model = sum(model_counts == 1),
+  multiple_models = sum(model_counts > 1),
+  max_models = max(model_counts)
+)
+```
+
+Of the 2851 unique genes, 160 were associated with multiple model combinations, and a maximum of 8 combinations per gene, supporting the inclusion of a secondary selection mechanism to prevent unintended combination of phenotypic results from potentially distinct knockout models.
+
+### Examine Multiple Model Combinations.
+
+Multiple model combinations may reflect differences in knockout alleles, genetic backgrounds or identifier inconsistencies.
+
+```{r}
+models[models$gene_accession_id == names(which.max(model_counts)), ]
+```
+
+The Nxn gene (MGI:109331) exhibited 8 distinct allele-strain combinations, two of which contained missing allele information. This supports incorporating a secondary model selector into the R Shiny application to avoid combining potentially distinct knockout models.
+
+### Construction of Knockout Model Labels
+
+As multiple allele-strain combinations can exist for a single gene, we will use labels to distinguish models within the interactive selector. Missing identifiers will be labelled rather than inferred.
+
+```{r}
+shiny_data$model_label <- paste(
+  ifelse(is.na(shiny_data$allele_symbol),
+         "Unknown allele", shiny_data$allele_symbol),
+  ifelse(is.na(shiny_data$strain_name),
+         "Unknown strain", shiny_data$strain_name),
+  sep = " | "
+)
+
+unique(shiny_data$model_label[
+  shiny_data$gene_accession_id == "MGI:109331"
+])
+```
+
+Eight model labels were successfully generated for Nxn, with missing allele information represented as unknown. The original biological identifiers remain unchanged.
+
+### Assessment of Repeated Phenotype Analyses
+
+As multiple analyses may exist for the same phenotype within a knockout model, repeated parameter identifiers will be assessed to avoid unintentionally combining distinct statistical results.
+
+```{r}
+repeated <- duplicated(shiny_data[, c(
+  "gene_accession_id", "model_label", "parameter_id"
+)])
+
+sum(repeated)
+```
+
+1809 repeated gene-model-parameter combinations were identified. Individual analysis records will be retained to prevent information loss and avoid inappropriate aggregation of p-values.
+
+### Preparation of Phenotype Labels
+
+Need to ensure repeated phenotype analyses remain distinguishable within the lollipop plot.
+
+As multiple statistical resutls may exist for the same phenotypic parameter, individual analyses will be distinguished using their unique analysis identifiers.
+
+```{r}
+shiny_data$phenotype_label <- paste(
+  shiny_data$parameter_name,
+  shiny_data$analysis_id,
+  sep = " | "
+)
+  
+sum(duplicated(shiny_data$phenotype_label))
+```
+
+Individual analyses can be plotted separately without overlapping or combining their statistical scores.
+
+We can keep the displayed phenotype names clean and move the analysis identifiers into interactive tooltips when designing the final dashboard.
+
+### Development of the Lollipop Plot
+
+A horizontal lollipop has been selected to facilitate comparison of statistical scores across phenotypic parameters. Colour coding will distinguish significant and non-significant associations, and horizontal orientation accommodates lengthy phenotype names.
+
+```{r}
+library(ggplot2)
+```
+
+#### Select a knockout model for plot development.
+
+- We will test the lollipop plot using Nxn
+
+- It has been selected to test the visualisation because it contains multiple allele-combinations, allowing assessment of model-specific phenotype filtering.
+
+```{r}
+gene_data <- subset(
+  shiny_data,
+  gene_accession_id == "MGI:109331" &
+    allele_symbol == "Nxn<tm1b(EUCOMM)Wtsi>" &
+    strain_name == "C57BL/6NTac"
+)
+
+table(gene_data$significance)
+```
+
+The selected Nxn allele-strain combination contained 110 analysis reocrds, of which 23 met the provisional significance threshold of 0.05.
+
+### Construct the Lollipop Plot
+
+A horizontal lollipop plot will be constructed using transformed p-values, with colour coding and a reference line to distinguish statistically significant associations.
+
+> Statistical scores were calculated using the −log₁₀(p-value) transformation for positive p-values. Validation confirmed that all 110 analysis records for the selected Nxn knockout model contained finite statistical scores, ranging from 0 to 6.6283.
+
+```{r}
+gene_data$score <- NA_real_
+
+positive <- !is.na(gene_data$p_value) & gene_data$p_value > 0
+
+gene_data$score[positive] <- -log10(gene_data$p_value[positive])
+
+"score" %in% names(gene_data)
+
+summary(gene_data$score)
+
+sum(is.finite(gene_data$score))
+```
+
+```{r}
+ggplot(gene_data, aes(
+  x = score,
+  y = reorder(phenotype_label, score),
+  colour = significance
+)) +
+  geom_segment(aes(x = 0, xend = score,
+                   yend = phenotype_label)) +
+  geom_point(size = 2.5) +
+  geom_vline(xintercept = -log10(alpha),
+             linetype = "dashed", colour = "#C28B52") +
+  scale_colour_manual(values = c(
+    "Significant" = "#237C80",
+    "Non-significant" = "#94A3B8"
+  )) +
+  labs(
+    title = "Nxn Phenotypic Association Profile",
+    x = expression(-log[10](p)),
+    y = NULL,
+    colour = "Significance"
+  ) +
+  theme_minimal()
+```
+
+The issue is that we are attempting to display 110 analysis records within a very limited plotting area. So, we need to improve its readability and layout before integrating it into Shiny.
+
+#### Refinement of the Lollipop Plot
+
+Rather than permanently restricting the number of phenotypes displayed, we will allow the user to control which associations they wish to explore.
+
+The initial visualisation exhibited overlapping phenotype labels due to the number of analysis records.
+
+```{r}
+significant_data <- subset(gene_data,
+                           significance == "Significant")
+```
+
+```{r}
+ggplot(significant_data, aes(
+  x = score,
+  y = reorder(phenotype_label, score)
+)) +
+  geom_segment(aes(x = 0, xend = score,
+                   yend = reorder(phenotype_label, score)),
+               colour = "#237C80", linewidth = 0.7) +
+  geom_point(colour = "#237C80", size = 3) +
+  geom_vline(xintercept = -log10(alpha),
+             linetype = "dashed", colour = "#C28B52") +
+  scale_y_discrete(labels = function(x) sub("\\|.*$", "", x)) +
+  labs(
+    title = "Nxn — Significant Phenotypic Associations",
+    subtitle = "Provisional significance threshold: p < 0.05",
+    x = expression(-log[10](p)),
+    y = NULL
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor = element_blank(),
+    plot.title = element_text(face = "bold", colour = "#142B40")
+  )
+```
+
+Restricting the initial visualisation to significant associations improved readability and reduced label overlap. Repeated phenotype names were retained to preserve individual statistical results, supporting the inclusion of detailed interactive tooltips.
+
+### Investigation of Repeated Phenotype Names
+
+Repeated phenotype names were observed in the lollipop plot. Before modifying the labels, their associated parameter identifiers, developmental stages and p-values will be examined to determine whether they represent distinct analyses or redundant information.
+
+```{r}
+repeated_names <- duplicated(gene_data$parameter_name) |
+  duplicated(gene_data$parameter_name, fromLast = TRUE)
+
+gene_data[repeated_names, c(
+  "parameter_name", "parameter_id",
+  "analysis_id", "mouse_life_stage", "p_value"
+)]
+
+```
+
+```{r}
+gene_data[gene_data$parameter_id == "IMPC_HEM_039_001", c(
+  "analysis_id", "mouse_life_stage", "p_value"
+)]
+```
+
+The two LUC count analyses shared identical development stages and p-values but differed in analysis identifiers. Although this suggests potential redundancy, it is insufficient to justify removing either record.
+
+```{r}
+identical_results <- duplicated(gene_data[, c(
+  "parameter_id", "parameter_name",
+  "mouse_life_stage", "p_value"
+)])
+
+sum(identical_results)
+```
+
+Fifteen records shared identical phenotypic and statistical information with an existing record, suggesting potential redundancy in the visualisation.
+
+### Group Identical Phenotypic Results for Visualisation
+
+To improve visual clarity without losing information, matching phenotypic results will be grouped for display purposes only. The number of associated analyses and their original identifiers will be retained.
+
+```{r}
+library(dplyr)
+
+group_phenotypes <- function(data) {
+  data |>
+    group_by(parameter_id, parameter_name,
+             mouse_life_stage, p_value, score, significance) |>
+    summarise(
+      n_analyses = n(),
+      analysis_ids = paste(analysis_id, collapse = ", "),
+      .groups = "drop"
+    )
+}
+```
+
+```{r}
+plot_data <- group_phenotypes(gene_data)
+
+c(
+  original_records = nrow(gene_data),
+  grouped_results = nrow(plot_data),
+  retained_analyses = sum(plot_data$n_analyses)
+)
+```
+
+Grouping identical phenotypic results reduced the number of display entries from 110 to 95 whilst retaining all identifiers to improve visual clarity without removing records or altering statistical scores.
+
+### Construction of Distinguishable Phenotype
+
+Distinct results associated with the same phenotype must remain distinguishable within the plot. Unique plotting labels will be constructed without altering the original phenotype names.
+
+```{r}
+plot_data$phenotype_label <-
+  make.unique(plot_data$parameter_name)
+
+sum(duplicated(plot_data$phenotype_label))
+```
+
+Unique plotting labels were successfully generated, allowing distinct statistical results to remain distinguishable without modifying the original phenotype names.
+
+### Reusable Plotting Function
+
+A reusable plotting function will integrate display-level grouping, ranked statistical scores and consistent visual styling across user-selected knockout models.
+
+```{r}
+plot_gene_profile <- function(data, alpha = 0.05) {
+  
+  data <- group_phenotypes(data)
+  data <- subset(data, is.finite(score))
+  data$phenotype_label <- make.unique(data$parameter_name)
+  
+  ggplot(data, aes(
+    x = score,
+    y = reorder(phenotype_label, score),
+    colour = significance
+  )) +
+    geom_segment(aes(x = 0, xend = score,
+                     yend = reorder(phenotype_label, score)),
+                 linewidth = 0.7) +
+    geom_point(size = 3) +
+    geom_vline(xintercept = -log10(alpha),
+               linetype = "dashed", colour = "#C28B52") +
+    scale_colour_manual(values = c(
+      "Significant" = "#237C80",
+      "Non-significant" = "#94A3B8"
+    )) +
+    labs(
+      title = "Phenotypic Association Profile",
+      x = expression(-log[10](p)),
+      y = NULL,
+      colour = NULL
+    ) +
+    theme_minimal(base_size = 12) +
+    theme(
+      panel.grid.major.y = element_blank(),
+      panel.grid.minor = element_blank(),
+      plot.title = element_text(face = "bold", colour = "#142B40"),
+      legend.position = "bottom"
+    )
+}
+```
+
+```{r}
+plot_gene_profile((significant_data))
+```
+
+The reusable plotting function successfully generated a ranked phenotypic association profile. Display-level grouping reduced visual repetition without altering the original statistical results.
+
+### Introduction to R Shiny
+
+The validated plotting function will be integrated into R Shiny to enable dynamic knockout model selection, statistical filtering and interactive exploration of phenotypic associations.
+
+```{r}
+library(shiny)
+library(bslib)
+library(plotly)
+```
+
+#### Modularisation of R Functions
+
+To ensure R Shiny application can operate independently of the Quarto environment, reusable functions will be stored separately from the application interface.
+
+#### Application structure
+
+An app.R script and dedicated R directory were created within the project to separate application functionality from data processing.
+
+#### Reusable data import
+
+The load_data() function was transferred into R/data_functions.R to enable consistent data retrieval through relative file paths.
+
+#### Data Preparation
+
+The prepare_data() function consolidates variable selection, statistical score transformation, provisional significance classification and knockout model labelling, reducing code duplication across the visualisations.
+
+#### Validation of the Shared Data Preparation Function
+
+The consolidated data preparation function will be tested against the previously generated dataset to ensure that modularisation has not altered the statistical scores or knockout model information.
+
+```{r}
+source("R/data_functions.R")
+
+prepared_data <- prepare_data(
+  load_data("Group14_Cleaned_Imputed_Dataset.csv")
+)
+
+# Validate the original biological and statistical variables
+validation_columns <- c(
+  "analysis_id",
+  "gene_accession_id",
+  "gene_symbol",
+  "allele_symbol",
+  "strain_name",
+  "parameter_id",
+  "parameter_name",
+  "p_value",
+  "mouse_life_stage",
+  "significance",
+  "model_label"
+)
+
+stopifnot(
+  nrow(prepared_data) == nrow(shiny_data),
+  all(validation_columns %in% names(prepared_data)),
+  all(validation_columns %in% names(shiny_data)),
+  identical(
+    prepared_data[, validation_columns],
+    shiny_data[, validation_columns]
+  )
+)
+
+# Independently validate the statistical score
+p <- prepared_data$p_value
+
+expected_score <- rep(NA_real_, length(p))
+
+positive <- !is.na(p) & p > 0
+
+expected_score[positive] <- -log10(p[positive])
+
+stopifnot(
+  identical(prepared_data$score, expected_score)
+)
+
+# Compare historical scores if available
+if ("score" %in% names(shiny_data)) {
+  stopifnot(
+    identical(prepared_data$score, shiny_data$score)
+  )
+}
+
+print("Data preparation validation passed.")
+```
+
+#### Comparison of Model Labels.
+
+the equivalence check identifies inconsistencies in the model labels. The original and consolidated labels will be compared to determine the cause of the discrepancy.
+
+```{r}
+head(data.frame(
+  original = shiny_data$model_label,
+  consolidated = prepared_data$model_label
+))
+```
+
+The model label discrepancy was attributed to inconsistent separator.
+
+#### Grouping and Visualisation Functions.
+
+The grouping and plotting functions were transferred into the shared R script to maintain consistent visualisation representation across selected knockout models and minimise code duplication within the application.
+
+### Application Initialisation and Theming
+
+The application retrieves and prepares the IMPC dataset through shared R functions, removing dependecies on the Quarto environment. A consistent visual theme is defined using bslib to support readability and maintain a cohesive dashboard appearance.
+
+### Design the Dashboard User Interface
+
+We are creating the actual dashboard layout using bslib.
+
+A sidebar-based interface was constructing using bslib to separate interactive knockout selection and statistical filtering from the visualisation. Dynamic summary cards were incorporated to provide an overview of the selected model's phenotypic results.
+
+- Navigation bar provides a structured layout for accessing the three visualisations
+
+- Searchable gene selector enables efficient identification of the gene of interest
+
+- Knockout model selector distinguishes allele-strain combinations associated with the selected gene
+
+- Statistical filter allows exploration of significant, non-significant, missing and reported-zero p-values
+
+- Dynamic summary cards present the number of tested phenotypes, significant results and analysis records.
+
+- Interactive lollipop plot provides a dedicated area for exploring phenotypic association scores.
+
+- Colour palette to maintain professional and cohesive appearance.
+
+- Sidebar layout separates selection controls from analytical outputs to improve usability and navigation.
+
+### Develop the Reactive Server
+
+We will now make the dashboard functional in app.R.
+
+#### Interactive gene and model selection
+
+- The code we construct populates the searchable gene selector using the iMPC dataset.
+
+- displays gene symbols whilst using accession IDs internally
+
+- Automatically updates the available allele-strain combinations whenever a different gene is selected.
+
+- Avoids hard coding individual genes or knockout models.
+
+Linked selection controls were implemented to retrieve allele-strain combinations associatedw ith each selected gene. Gene accession identifiers are used internally to maintain consistent gene identification.
+
+#### Reactive Data Filtering.
+
+- We have defined the gene and model selectors, but now we need to retrieve the corresponding phenotypic results whenever the user changes their selection.
+
+- Model selection and statistical filtering are separated to preserve accurate overall summary statistics.
+
+- We retrieved all the analyses associated with the selected knockout model using selected_data()
+
+- We retrieved results matching the selected statistical category using filtered_data ()
+
+- Prevented processing before the required selections are available using req()
+
+#### Dynamic Summary Cards
+
+Summary cards were implemented to distinguish unique phenotypic parameters, grouped significant results and original analysis records.
+
+The statistics reflect the selected knockout model independently of the visualisation filter, providing a consistent overview of its phenotypic associations.
+
+#### Integration of the Interactive Plot.
+
+Using renderPlotly() and ggplotly() we enable dynamic visualisation of phenotypic associations in response to user selections.
+
+#### 
+
+### Initial Application Launch
+
+- Successfully launched using the shared data preparation and visualisation functions.
+
+- Dashboard displayed the gene and knockout model selectors, dynamic summary cards and interactive lollipop plot.
+
+#### Components of the R Shiny Dashboard
+
+| Component | Purpose |
+|------------------------------------|------------------------------------|
+| Navigation bar | Provides structured navigation between the visualisations. |
+| Knockout gene selector | Enables users to search for and select a gene of interest. |
+| Knockout model selector | Distinguishes allele–strain combinations to avoid combining potentially distinct biological models. |
+| Statistical results filter | Enables exploration of different statistical significance categories. |
+| Phenotypes tested | Displays the number of distinct, non-missing parameter identifiers associated with the selected model. |
+| Significant results | Displays the number of grouped results meeting the provisional significance threshold, excluding reported-zero p-values. |
+| Analysis records | Displays the total number of original analysis records associated with the selected model. |
+| Horizontal lollipop plot | Displays ranked, transformed p-values to facilitate comparison of statistical evidence across phenotypes. |
+| Colour coding | Distinguishes significant associations (teal) from non-significant associations (grey). |
+| Statistical reference line | Represents the provisional significance threshold using a dashed gold line. |
+| Interactive plotting | Enables hover-based exploration through Plotly. |
+| Dashboard theme | Maintains consistent typography, colours and layout through bslib. |
+
+: Components and functionality of the initial Gene Explorer dashboard.
+
+The dashboard combines interactive selection controls, summary statistics and a ranked visualisation to provide both an overview and detailed exploration of phenotypic associations. The sidebar separates user inputs from analytical outputs, supporting intuitive navigation and reducing visual clutter.
+
+Initial application successfully displays finite statistical scores, however, further refinement is required to explicitly represent missing and reported-zero p-values, improve tooltips, accommodate larger phenotype profiles and confirm appropriate significance thresholds.
+
+### Functional Validation of the Dashboard
+
+The Nxn knockout model (Nxn\<tm1b(EUCOMM)Wtsi\>, C57BL/6NTac) was selected to evaluate the reactive functionality of the dashboard. The application displated 85 distinct phenotypes, 110 original analysis records and 22 grouped significant results. The significant results and analysis-record counts were consistent with the previous exploratory analysis. Selecting the significant-results filter successfully restricted the visualisation to significant associations. However, overlapping phenotype lables were observed, highlighting the need for dynamic plot sizing to accommodate larger phenotype profiles.
+
+#### Dynamic plot sizing and readability
+
+The initial dashboard used a fixed plot height, resulting in overlapping phenotype labels for knockout models with numerous phenotypic associations, so we must adjust the visualsiation height according to the number of displayed phenotypic results, improving readability and supporting consistent presentation across knockout models.
+
+Following functional testing, additional layout refinemenets were introduced to prevent plot compression, improve phenotype label spacing and accommodate larger phenotypic profiles within a scrollable container. Redundant titles were removed, statistical axis labelling was improved and marker sizes were reduced to enhance visual clarity without altering the underlying analysis.
+
+The revised dashboard successfully displayed the phenotypic association profile with improved label spacing, smaller markers and an explicit statistical axis label. The redundant plot title was removed, while the summary statistics remained unchanged. Further testing of larger phenotype profiles is required to validate dynamic resizing and scrolling.
+
+The knockout model selector was refined using explicit text escaping to preserve allele nomenclature containing angle brackets. Text wrapping was also introduced to accommodate longer allele-strain labels within the selection control.
+
+The corrected interface successfully displayed the complete knockout model label without modifying the underlying biological identifiers.
+
+#### Validation of Interactive Tooltips
+
+- Custom interactive tooltips were successfully validated using the fat mass phenotype within the Nxn knockout model.
+
+- All 7 intended fields were displayed including the phenotype name, parameter identifier, p-value, transformed statistical score, mouse life stage, significance classification, and contributing analysis count.
+
+- Displayed statistical score and significance classification were consistent with the reported p-value and provisional significance threshold.
+
+#### Handling missing and Reported-Zero P-values
+
+Missing and reported-zero p-values were retained as separate statistical categories but excluded from the numerical plot to avoid undefined or infinite scores.
+
+A reactive statistical coverage panel was introduced to display the frequency of each statistical category without altering the underlying data.\\
+
+```{r}
+# Identify models with missing or reported-zero p-values
+shiny_data |>
+  dplyr::filter(significance %in% c("Missing", "Reported zero")) |>
+  dplyr::group_by(gene_symbol, model_label, significance) |>
+  dplyr::summarise(
+    n_records = dplyr::n(),
+    .groups = "drop"
+  ) |>
+  dplyr::arrange(dplyr::desc(n_records))
+```
+
+#### Validation Results
+
+The Cdc20 knockout model contained 16 analysis records, including one missing and one reported-zero p-value. The statistical coverage panel correctly displayed these categories, while selecting reported-zero results generated an explanatory message rather than an artificial numerical score.
+
+The numerical plot was successfully restored when the filter was reset, displaying the 14 finite statistical results.
+
+#### Interactive Results Table
+
+An interactive results table will be designed to provide access to individual analysis records associated with the selected knockout model. Search, sorting, pagination and CSV export support detailed exploration and data traceability, including records with missing and reported-zero p-values.
+
+The table will respond to both the selected knockout model and the statistical results filter. Unliek the plot, it will not group matching records.
+
+| Column             | Purpose                            |
+|--------------------|------------------------------------|
+| Analysis ID        | Traceability to individual records |
+| Phenotype          | Biological characteristic tested   |
+| Parameter ID       | IMPC parameter identifier          |
+| Mouse life stage   | Developmental context              |
+| P-value            | Underlying statistical result      |
+| Statistical score  | Transformed p-value                |
+| Statistical status | Significance classification        |
+
+```{r}
+if (!requireNamespace("DT", quietly = TRUE)) {
+  install.packages("DT")
+}
+```
+
+### Technical Implementation and Design Rationale of the Gene Explorer.
+
+The interactive results table successfully responded to model selection and statistical filtering. Search, sorting and CSV export functionality were tested successfully, supporting data accessibility, statistical transparency and traceability.
+
+| Feature | Purpose |
+|------------------------------------|------------------------------------|
+| Reactive filtering | Updates the table according to the selected knockout model and statistical category. |
+| Search functionality | Enables users to locate specific phenotypes, parameters or analysis IDs. |
+| Column sorting | Allows records to be ranked by p-value, statistical score or other variables. |
+| Pagination | Provides options to display 10, 25, 50 or 100 records per page. |
+| Statistical formatting | Displays p-values to four significant figures and scores to three decimal places. |
+| Colour-coded classifications | Visually distinguishes the four statistical categories. |
+| Individual analysis records | Preserves original records without display-level grouping. |
+| Exceptional p-value retention | Provides access to missing and reported-zero p-values excluded from the plot. |
+| CSV export | Enables downloading of records matching the sidebar filters, retaining biological identifiers and unrounded statistical values. |
+| Horizontal scrolling | Accommodates wider tables without overcrowding the interface. |
+
+### Statistical and Methodological Validation.
+
+Before beginning the aesthetic redesign, we need to ensure that the dashboard is scientifically accurate and that the statistical information is not misleading.
+
+So we need to validate five key areas:
+
+| Component | Validation requirement |
+|------------------------------------|------------------------------------|
+| Significance threshold | Establish whether 0.05 is appropriate for the supplied IMPC data. |
+| Statistical transformation | Confirm that positive p-values are correctly transformed. |
+| Statistical interpretation | Ensure scores communicate statistical evidence rather than effect size. |
+| Grouping methodology | Confirm that grouping preserves all original analysis records. |
+| Statistical coverage | Ensure all four statistical categories reconcile with the original dataset. |
+
+- Statistical validation was undertaken to assess the accuracy of significance classifications, transformed p-values, phenotype grouping and analysis record preservation.
+
+- These checks support reliable interpretation of the visualised phenotypic associations.
+
+- The provisional significance threshold of 0.05 was replaced with 0.0001 to align with the IMPC gene-page significance convention. It is more stringent and reduces the likelihood of false-positive classifications without altering the original p-values or transformed statistical scores.
+
+#### **Justification of Significance Threshold Selection**
+
+| Feature | Justification |
+|------------------------------------|------------------------------------|
+| **IMPC threshold (p \< 0.0001)** | Selected as the default to align with the IMPC gene-page convention and reduce the risk of false-positive findings. |
+| **Conventional threshold (p \< 0.05)** | Supports exploratory analysis of potentially interesting phenotypic associations. |
+| **Dataset suitability** | No universal significance threshold has been confirmed for the supplied dataset. |
+| **Interactive flexibility** | Enables collaborators to compare associations under different statistical criteria. |
+| **Data integrity** | Preserves original p-values and transformed statistical scores without performing new statistical tests. |
+| **Reactive consistency** | Automatically updates summary cards, plots, tooltips, tables and CSV exports according to the selected threshold. |
+| **Reproducibility** | Records the selected significance threshold in exported CSV files. |
+| **Statistical limitation** | Neither threshold constitutes a formal multiple-testing correction. |
+
+#### Statistical Validation Findings
+
+Validation of Interactive Significance Thresholds.
+
+- Switching between the conventional (0.05) and IMPC (0.0001) significance thresholds successfully updated statistical classifications and the graphical reference line.
+
+- The Nxn knockout model retained 85 distinct phenotypes and 110 analysis records under both thresolds, demonstrating that reclassification did not alter the underlying data.
+
+| Feature | Purpose |
+|------------------------------------|------------------------------------|
+| Adjustable significance threshold | Supports flexible statistical exploration. |
+| Reactive reclassification | Updates significance across dashboard outputs. |
+| Dynamic reference line | Visually communicates the selected cutoff. |
+| Threshold-aware CSV export | Records the statistical criterion for reproducibility. |
+| Statistical interpretation note | Distinguishes statistical evidence from biological effect size. |
+
+### Premium Aesthetic Redesign
+
+- Now we will transform PHENOME \| IMPC into a sophisticated scientific dashboard.
+
+- We will preserve all existing functionality and concentrate on the presentation.
+
+#### Visual Design Strategy.
+
+| Component | Design improvement |
+|------------------------------------|------------------------------------|
+| Navigation bar | Refined branding and navigation |
+| Sidebar | Elegant controls, improved spacing and typography |
+| Summary cards | Compact white cards with prominent numerical values |
+| Statistical coverage | Smaller, colour-coded indicators |
+| Lollipop plot | Cleaner legend, typography and statistical annotations |
+| Interactive tooltips | Consistent colours and visual styling |
+| Results table | Refined headers, spacing and download button |
+| Overall interface | Consistent visual hierarchy and subtle borders |
+
+- The dashboard interface was designed around a consistent visual identity, incoprorating refined typography, compact summary cards, structured navigation and a cohesive colour palette.
+
+- These refinements aim to improve readability, usability and visual hierarchy while preserving the existing analytical functionality.
+
+#### Implementation strategy.
+
+- To avoid introducing errors into the working analytical code, I hav ecreated a separate stylesheet
+
+```{r}
+dir.create("www", showWarnings = FALSE)
+file.edit("www/styles.css")
+```
+
+- I separated the styling from the application logic to make the project more maintainable and allow the same visual identity to be reused for Visualisations.
+
+- For the redesign, we will use a complete styles.css file and a complete updated app.R, with data_functions.R untouched.
+
+| Feature | Purpose |
+|------------------------------------|------------------------------------|
+| External CSS integration | Separates visual presentation from analytical functionality. |
+| Reusable metric cards | Establishes consistent, compact summary components. |
+| Biological model banner | Clearly communicates the selected gene, allele and strain. |
+| Proportional coverage bar | Visualises the relative frequency of the four statistical categories. |
+| Interactive coverage information | Displays counts and percentages when hovering over coverage bar segments. |
+| Refined plot styling | Improves typography, gridlines, spacing and legend placement. |
+| Custom tooltip appearance | Introduces a consistent navy background and white text. |
+| Statistical annotations | Explicitly identifies the active significance cutoff. |
+| Refined table styling | Improves readability and visual consistency. |
+| Dashboard branding | Establishes a consistent PHENOME visual identity. |
+
+#### Improvements:
+
+- The external CSS stylesheet successfully established a cohesive visual identity through refined typography, white content cards, teal accents, proportional statistical coverage indicators and a styled interactive results table.
+- Further adjustments were identified to improve layout density and graphical typography.
+
+| Component | Refinement |
+|------------------------------------|------------------------------------|
+| Selected model banner | Reduce excessive vertical spacing. |
+| Sidebar | Bring selection controls closer together. |
+| Summary cards | Reduce padding while retaining prominent numerical values. |
+| Plot typography | Enforce consistent sans-serif fonts. |
+| Results table | Improve row spacing and pagination controls. |
+| Dashboard accessibility | Maintain visible keyboard focus indicators. |
+
+- Layout density, typography and component spacing were refined to improve visual consistency and reduce unnecessary scrolling.
+
+- These adjustments prioritise readability and accessibility without modifying the underlying analytical functionality.
+
+- Following functional validation, the dashboard typography was reassessed to improve readability and accessibility. Font sizes were refined across navigation controls, summary cards, statistical visualisations, interactive tooltips and results tables, while maintaining a consistent visual hierarchy and preserving the underlying analytical functionality.
+
+#### Final aesthetic evaluation
+
+- The final aesthetic refinements improved dashboard layout density, typography and visual consistency.
+
+- The redesigned interactive tooltips successfully incorporated consistent navy styling and sans-serif typography while preserving all biological and statistical information, improving visual consistency without compromising interpretability.
+
+### Final Reproducibility and Functional Testing
+
+- Final validation to assess package dependencies, relative file paths, statistical consistency, and dashboard functionality to ensure the application does not depend on previously generated workspace objects.
+
+```{r}
+# Validate required project files
+required_files <- c(
+  "app.R",
+  "R/data_functions.R",
+  "www/styles.css",
+  "cleaned_data/Group14_Cleaned_Imputed_Dataset.csv"
+)
+
+data.frame(
+  file = required_files,
+  exists = file.exists(required_files)
+)
+```
+
+```{r}
+# Validate package dependencies
+required_packages <- c(
+  "shiny", "bslib", "plotly",
+  "DT", "dplyr", "ggplot2", "htmltools"
+)
+
+data.frame(
+  package = required_packages,
+  installed = sapply(
+    required_packages,
+    requireNamespace,
+    quietly = TRUE
+  ),
+  row.names = NULL
+)
+```
+
+- All required application files were successfully located using relative paths, and all seven package dependencies were available within the R environment.
+
+- We need to verify that the statistical transformations and classifications are consistent across the entire dataset, rather than just the selected test models.
+
+```{r}
+# Load reusable functions and dataset
+source("R/data_functions.R")
+
+raw_data <- load_data(
+  "Group14_Cleaned_Imputed_Dataset.csv"
+)
+
+impc_data <- prepare_data(raw_data, alpha = 0.0001)
+
+conventional_data <- prepare_data(raw_data, alpha = 0.05)
+
+p <- impc_data$p_value
+
+positive <- !is.na(p) & p > 0
+
+# Validate statistical consistency
+data.frame(
+  check = c(
+    "Valid p-value range",
+    "Correct statistical transformation",
+    "Original analysis records preserved",
+    "Unique analysis IDs",
+    "Original p-values unchanged",
+    "Scores unchanged between thresholds",
+    "Correct IMPC classification",
+    "Correct conventional classification",
+    "Missing values preserved",
+    "Reported-zero values preserved",
+    "Exceptional scores excluded"
+  ),
+  
+  passed = c(
+    all(p >= 0 & p <= 1, na.rm = TRUE),
+    
+    isTRUE(all.equal(
+      impc_data$score[positive],
+      -log10(p[positive])
+    )),
+    
+    identical(raw_data$analysis_id,
+              impc_data$analysis_id),
+    
+    anyDuplicated(impc_data$analysis_id) == 0,
+    
+    identical(raw_data$p_value,
+              impc_data$p_value),
+    
+    identical(impc_data$score,
+              conventional_data$score),
+    
+    all((impc_data$significance[positive] ==
+           "Significant") == (p[positive] < 0.0001)),
+    
+    all((conventional_data$significance[positive] ==
+           "Significant") == (p[positive] < 0.05)),
+    
+    all(impc_data$significance[is.na(p)] ==
+          "Missing"),
+    
+    all(impc_data$significance[!is.na(p) & p == 0] ==
+          "Reported zero"),
+    
+    all(is.na(impc_data$score[!positive]))
+  )
+)
+```
+
+- All 11 automated validation checks passed, confirming valid p-value ranges, accurate statistical transformations, consistent significance classifications and preservation of original analysis records under both significance thresholds.
+
+- The grouping methodology was validated across all knockout models to ensure that consolidating matching phenotypic results for visualisation preserved the original analysis counts and identifiers.
+
+```{r}
+source("R/data_functions.R")
+
+impc_data <- prepare_data(
+  load_data("Group14_Cleaned_Imputed_Dataset.csv"),
+  alpha = 0.0001
+)
+
+# Validate grouping across all knockout models
+grouped_validation <- impc_data |>
+  dplyr::group_by(
+    gene_accession_id,
+    model_label
+  ) |>
+  dplyr::group_modify(
+    ~ group_phenotypes(.x)
+  ) |>
+  dplyr::ungroup()
+
+# Validate preservation of analysis records
+grouped_ids <- unlist(
+  strsplit(grouped_validation$analysis_ids, ", ", fixed = TRUE)
+)
+
+data.frame(
+  check = c(
+    "Total analysis records preserved",
+    "All analysis identifiers retained",
+    "No additional duplicate analysis IDs",
+    "Valid grouped analysis counts"
+  ),
+  passed = c(
+    sum(grouped_validation$n_analyses) == nrow(impc_data),
+    setequal(grouped_ids, impc_data$analysis_id),
+    anyDuplicated(grouped_ids) == 0,
+    all(grouped_validation$n_analyses >= 1)
+  )
+)
+```
+
+- All grouping validations checks passed, confirming that the consolidation of matching phenotypic results preserved original analysis counts and unique identifiers across all knockout models without introducing record duplication or loss.
+
+- CSV export functionality needs to be evaluated to ensure that downloaded records retained their biological identifiers, original statistical values, significance classifications and active significance thresholds.
+
+- CSV export successfully prserved individual analysis records, biological identifiers, original p-values, transformed scores and statistical classifications. The active significance threshold was retainde in the exported file, supporting reproducibility and statistical transparency.
+
+- Need to confirm that the applications run independently of previously generated workspace objects.
+
+Visualisation 1 successfully addresses the collaborator's requirement to explore phenotypic associations for a selected knockout model. The application integrates biological specificity, statistical transparency, interactive exploration, data traceability and professional visual presentation.
+
+### **Final Summary — Visualisation 1: Gene Explorer**
+
+| Component | Implementation | Purpose and justification |
+|------------------------|------------------------|------------------------|
+| Data import | Relative file paths and reusable import function | Supports portability and reproducibility. |
+| Data preparation | Selection of nine relevant variables | Retains essential biological and statistical information. |
+| Biological model identification | 2,851 genes and 3,059 model combinations identified | Prevents inappropriate aggregation of distinct knockout models. |
+| Hierarchical selection | Searchable gene and allele–strain selectors | Enables biologically specific exploration. |
+| Allele nomenclature | HTML text escaping and text wrapping | Preserves complete biological identifiers. |
+| Statistical transformation | −log₁₀(p-value) | Facilitates comparison of statistical evidence. |
+| Significance thresholds | Interactive selection between 0.0001 and 0.05 | Supports IMPC-aligned and conventional exploratory analysis. |
+| Phenotype grouping | Consolidation of matching results for display | Reduces graphical redundancy without losing original records. |
+| Lollipop visualisation | Ranked horizontal lollipop plot | Intuitively communicates statistical evidence across phenotypes. |
+| Statistical colour coding | Teal for significant and grey for non-significant results | Enables immediate visual distinction between classifications. |
+| Dynamic reference line | Updates according to the selected threshold | Communicates the active statistical cutoff. |
+| Reactive summary cards | Phenotype, grouped significant and analysis record counts | Provides an overview of the selected knockout model. |
+| Dynamic plot sizing | Height calculated from the number of plotted results | Minimises overlapping phenotype labels. |
+| Vertical scrolling | Scrollable graphical container | Accommodates larger phenotype profiles. |
+| Custom tooltips | Seven biological and statistical information fields | Supports interpretation and data traceability. |
+| Exceptional p-value handling | Separate missing and reported-zero categories | Prevents artificial statistical scores and misleading interpretations. |
+| Statistical coverage panel | Reactive category counts and proportional distribution bar | Communicates the availability and distribution of statistical results. |
+| Interactive results table | Search, sorting, pagination and horizontal scrolling | Enables detailed exploration of individual analysis records. |
+| Statistical formatting | Four significant figures for p-values and three decimal places for scores | Improves numerical readability. |
+| CSV export | Filtered records, biological identifiers and active significance threshold | Supports downstream analysis and reproducibility. |
+| Statistical interpretation notes | Explanations of thresholds, exceptional values and transformed scores | Prevents misinterpretation of statistical evidence as effect size. |
+| External CSS stylesheet | Reusable styling through `www/styles.css` | Separates visual presentation from analytical functionality. |
+| Visual identity | Navy, teal, pearl white and gold palette | Establishes professional and consistent dashboard branding. |
+| Typography refinement | Enlarged interface text while retaining original graph typography | Improves readability while preserving sufficient plotting space. |
+| Functional validation | Testing using Nxn and Cdc20 knockout models | Evaluates reactive functionality and exceptional-value handling. |
+| Numerical validation | All 11 statistical checks passed | Confirms statistical consistency across the dataset. |
+| Grouping validation | All four record preservation checks passed | Confirms no analysis record loss or additional duplication. |
+| Dependency validation | All seven required packages available | Confirms availability of computational dependencies. |
+| Reproducibility testing | Successful launch following an R session restart | Provides evidence of local reproducibility. |
+
+### Independent Application Reproducibility
+
+The reusable analytical functions were stored separately within `R/data_functions.R` and automatically sourced by `app.R` during application initialisation. The application successfully launched following an R session restart without executing preliminary scripts or Quarto chunks, providing evidence of local reproducibility. To reproduce this test, restart R and execute `shiny::runApp()` directly in the Console.
+
+| Function | Purpose |
+|----------------------------|------------------------------------|
+| `load_data()` | Imports data using relative file paths. |
+| `prepare_data()` | Prepares biological identifiers, statistical scores and significance classifications. |
+| `group_phenotypes()` | Groups matching phenotypic results whilst preserving analysis records. |
+| `plot_gene_profile()` | Generates the gene-specific phenotypic association plot. |
