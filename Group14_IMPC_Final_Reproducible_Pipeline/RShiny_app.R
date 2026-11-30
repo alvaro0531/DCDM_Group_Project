@@ -3,11 +3,10 @@
 
 # HOW TO RUN (any computer with R and an internet connection)
 #   Option A, no download needed. In the R console:
-#     shiny::runApp(source("https://raw.githubusercontent.com/alvaro0531/DCDM_Group_Project/main/RShiny_Dashboard/app.R")$value, launch.browser = TRUE)
-#   Option B, from a downloaded or cloned copy: open this file in RStudio and click "Run App",
-#     or run shiny::runApp("path/to/RShiny_Dashboard", launch.browser = TRUE)
-# The app uses the project files next to this script when they exist (cloned repository)
-# and otherwise reads them directly from the group's GitHub repository.
+#     shiny::runApp(source("https://raw.githubusercontent.com/alvaro0531/DCDM_Group_Project/main/Group14_IMPC_Final_Reproducible_Pipeline/RShiny_app.R")$value, launch.browser = TRUE)
+#   Option B, from a downloaded copy of this file: in the R console, from the folder containing it,
+#     shiny::runApp(source("RShiny_app.R")$value, launch.browser = TRUE)
+# The app reads its functions, data and stylesheet directly from the group's GitHub repository.
 
 # 0. Packages and file locations ----
 
