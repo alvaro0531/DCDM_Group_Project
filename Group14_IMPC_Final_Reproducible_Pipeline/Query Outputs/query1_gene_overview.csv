@@ -1,0 +1,6 @@
+"gene_symbol","gene_accession_id","n_analyses","n_parameters","n_procedures","n_significant_0_05","n_significant_1e_4","min_pvalue","status"
+"Scx","MGI:102934",152,128,20,18,5,0,"Included"
+"Grk5","MGI:109161",105,105,18,15,0,0.00093598519143856,"Included"
+"Rhbdl2","MGI:3608413",97,96,22,9,1,0.000000002485990968637,"Included"
+"Parpbp","MGI:1922567",84,84,15,7,0,0.020108291,"Included"
+"Muc5ac","MGI:104697",1,1,1,0,0,0.177766437,"Excluded: single analysis"

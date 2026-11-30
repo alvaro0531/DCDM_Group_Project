@@ -1,0 +1,40 @@
+"gene_symbol","group_name","n_analyses","n_significant","min_pvalue"
+"Grk5","Behaviour",11,4,0.00093598519143856
+"Grk5","Cardiovascular and respiratory",20,4,0.002144602
+"Grk5","Hearing",5,3,0.009811267
+"Grk5","Weight",15,1,0.00988275
+"Grk5","Clinical chemistry and metabolism",8,1,0.025433316
+"Grk5","Dysmorphology and general observation",15,1,0.011852776
+"Grk5","Haematology and immunophenotyping",10,1,0.00519677
+"Grk5","Images",14,0,1
+"Grk5","Viability and fertility",6,0,1
+"Grk5","Brain",1,0,0.351763314
+"Parpbp","Hearing",3,3,0.026687598
+"Parpbp","Clinical chemistry and metabolism",17,2,0.024194116
+"Parpbp","Dysmorphology and general observation",21,1,0.020108291
+"Parpbp","Behaviour",9,1,0.045412088
+"Parpbp","Viability and fertility",2,0,1
+"Parpbp","Weight",7,0,0.448712225
+"Parpbp","Haematology and immunophenotyping",5,0,0.276394579
+"Parpbp","Images",14,0,0.613687961
+"Parpbp","Cardiovascular and respiratory",6,0,0.152441582
+"Rhbdl2","Weight",6,3,0.024176968
+"Rhbdl2","Haematology and immunophenotyping",4,2,0.000000002485990968637
+"Rhbdl2","Behaviour",31,1,0.009290749
+"Rhbdl2","Clinical chemistry and metabolism",14,1,0.009278285
+"Rhbdl2","Dysmorphology and general observation",16,1,0.008699338
+"Rhbdl2","Hearing",1,1,0.026490066
+"Rhbdl2","Viability and fertility",2,0,1
+"Rhbdl2","Images",13,0,0.144043554
+"Rhbdl2","Pathology",5,0,1
+"Rhbdl2","Cardiovascular and respiratory",5,0,0.234406426
+"Scx","Images",84,5,0
+"Scx","Clinical chemistry and metabolism",12,4,0.000167658711356489
+"Scx","Hearing",5,4,0.026737968
+"Scx","Behaviour",8,2,0.000464031133657963
+"Scx","Weight",8,1,0.037367441
+"Scx","Cardiovascular and respiratory",2,1,0.001566616
+"Scx","Viability and fertility",2,1,0
+"Scx","Haematology and immunophenotyping",11,0,0.076462458
+"Scx","Brain",4,0,0.853004742
+"Scx","Dysmorphology and general observation",16,0,1
