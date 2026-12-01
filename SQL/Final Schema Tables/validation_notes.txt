@@ -1,0 +1,4 @@
+Group 14 conversion and validation notes
+No external annotation data supplied: external resource table is empty
+All 19 primary-key checks, foreign-key checks and VARCHAR checks passed.
+Numbers in import_summary.csv are exported CSV counts, not MySQL import counts.

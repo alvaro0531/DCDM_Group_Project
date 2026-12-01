@@ -1,0 +1,67 @@
+"procedure_code","procedure_name","procedure_description","is_mandatory"
+"ABR","Auditory Brain Stem Response","Auditory brainstem response test determines hearing sensitivity and other physiological parameters using evoked potential recordings in anesthetized mice.Ontological description: MP:0004738 - abnormal brainstem auditory evoked potential.",1
+"ACS","Acoustic Startle and Pre-pulse Inhibition (PPI)",,1
+"ALZ","Adult LacZ",,0
+"ANA",,,
+"BLK","Tissue Embedding and Block Banking","Collect and fix a standard list of tissues from the complete necropsy (see IMPC Gross Pathology &amp; Tissue Collection SOP)Trim the fixed tissues into cassettes for processingEmbed the tissues in paraffin in a standard orientation",0
+"BMI",,,
+"BWT","Body Weight",,1
+"CAL","Indirect Calorimetry",,0
+"CBC","Clinical Chemistry",,1
+"CHL","Challenge Whole Body Plethysmography",,0
+"CSD","Combined SHIRPA and Dysmorphology","SHIRPA and dysmorphology were originally always separate assessments.&nbsp; However they have recently been combined as assessments so that they take place at the same time.The purpose of the assessments is to examine mice for obvious physical characteristics behaviors and morphological abnormalities.Descriptions include abnormal locomotion/appearance/behavior/reflex reactions.",1
+"DXA","Body Composition (DEXA lean/fat)","Measure bone mineral content and density as well as body composition in mice using the DEXA (Dual Energy X-ray Absorptiometry) analyser.",1
+"ECG","Electrocardiogram (ECG)","To provide a high throughput method to obtain Electrocardiograms in a conscious mouse or an anesthetized mouse.",1
+"ECH","Echo","To assess the functionality of the heart in order to determine the presence of a mutant phenotype.",0
+"ECT",,,
+"EEI",,,
+"ELZ","Embryo LacZ",,0
+"EMA","MicroCT E18.5",,0
+"EML","MicroCT E9.5",,0
+"EMO","MicroCT E14.5-E15.5",,0
+"EOL","OPT E9.5",,0
+"EVL","Viability E9.5 Secondary Screen",,0
+"EVM","Viability E12.5 Secondary Screen",,0
+"EVO","Viability E14.5-E15.5 Secondary Screen",,0
+"EVP","Viability E18.5 Secondary Screen",,0
+"EXD","Experimental design","experimental_design",0
+"EYE","Eye Morphology","To detect abnormalities in eye morphology.",1
+"FEA","Fear Conditioning","Fear Conditioning test assesses aversive learning and memory",0
+"FER","Fertility of Homozygous Knock-out Mice","To assess the fertility of homozygous knockout mice.",1
+"FOR","Formalin Test",,0
+"GEL","Gross Morphology Embryo E9.5",,0
+"GEM","Gross Morphology Embryo E12.5",,0
+"GEO","Gross Morphology Embryo E14.5-E15.5",,0
+"GEP","Gross Morphology Embryo E18.5",,0
+"GPL","Gross Morphology Placenta E9.5",,0
+"GPM","Gross Morphology Placenta E12.5",,0
+"GPO","Gross Morphology Placenta E14.5-E15.5",,0
+"GPP","Gross Morphology Placenta E18.5",,0
+"GRS","Grip Strength",,1
+"HBD",,,
+"HEM","Hematology","Hematological assessment of blood determines blood cell counts (white blood cells red blood cells hemoglobin and platelets) and additional hematological parameters (hematocrit mean cell volume mean corpuscular hemoglobin mean cell hemoglobin concentration) can be derived using these indices. These tests will indicate abnormalities in the production of blood and its components (blood cells and hemoglobin) as well as in the associated blood-forming organs.&nbsp;Ontological description: MP:0002429 - abnormal blood cell morphology/development.",1
+"HIS","Histopathology",,0
+"HOU","Housing and Husbandry","Housing_and_husbandry",0
+"HWT","Heart Weight","To evaluate cardiac size using heart weight and body weight.",1
+"IMM","Immunophenotyping","Immunophenotyping of immune system cells",1
+"INS","Insulin Blood Level","The insulin concentration in the blood is an important indicator of diabetes.Ontological description: abnormal circulating insulin level [MP:0001560]; increased circulating insulin level [MP:0002079]; decreased circulating insulin level [MP:0002727].",0
+"IPG","Intraperitoneal glucose tolerance test (IPGTT)",,1
+"LDT","Light-Dark Test","Light-Dark test monitors the anxiety-related behaviour of mice",0
+"LFO",,,
+"MAA","MicroCT E14.5-E15.5 Analysis",,0
+"MLN",,,
+"OFD","Open Field","The Open Field test is used to assess anxiety and exploratory behaviors. It is based on the natural tendency of an animal to explore and to protect itself using avoidance which translates to a normal animal spending more time in the periphery of the Open Field arena than in the center (the most anxiogenic area).",1
+"OWT","Organ Weight","Organ weights from different tissues collected for IMPC",0
+"PAT","Gross Pathology and Tissue Collection",,1
+"PBI",,,
+"PBT",,,
+"PLC",,,
+"ROT",,,
+"SLW",,,
+"TLS",,,
+"URI",,,
+"VFR",,,
+"VIA","Viability Primary Screen","Assess the viability of mutant mice of each sex and zygosity.",1
+"WEL","Welfare Observations","The Welfare Observations procedure is used for the recording of welfare issues as and when they occur.",0
+"XRY","X-ray","Construct and analyse digital X-ray images in immobilised mice using a Faxitron X-Ray system or NTB digital X-ray scanner.",1
+"YMZ","Y-maze","Y-maze assesses learning and memory; it can be used instead/in parallel of Fear Conditioning",0
