@@ -1,4 +1,4 @@
-[README.md](https://github.com/user-attachments/files/35775770/README.md)
+[README.md](https://github.com/user-attachments/files/35809839/README.md)
 # Group 14 | IMPC Data Cleaning and Data Management
 
 **King’s College London · MSc Applied Bioinformatics · 7BBG1003**
@@ -55,14 +55,42 @@ Use `Group14_IMPC_Final_Reproducible_Pipeline/database14.sql` as the definitive 
 
 ### Option A — MySQL command line
 
-With MySQL Server running, open a terminal in the **extracted repository root** (the folder containing `Group14_IMPC_Final_Reproducible_Pipeline`). On macOS/Linux, run:
+With MySQL Server running, open a terminal in the **extracted repository root** (the folder containing `Group14_IMPC_Final_Reproducible_Pipeline`). Check that the MySQL command-line client is available by running `mysql --version`.
+
+Choose the instructions for your operating system below. Replace `root` with your authorised MySQL username if appropriate and enter your password when prompted.
+
+**Important:** Run the database creation command first. Proceed with the import only if creation succeeds. If `database14` already exists, stop and choose a different, new empty schema name in both commands rather than overwriting existing work.
+
+#### macOS / Linux
 
 ```bash
 mysql -u root -p -e "CREATE DATABASE database14 CHARACTER SET utf8mb4;"
 mysql -u root -p database14 < Group14_IMPC_Final_Reproducible_Pipeline/database14.sql
 ```
 
-Replace `root` with your authorised MySQL username if appropriate. Enter your password when prompted. If `database14` already exists, stop and choose a different, new empty schema name in both commands rather than overwriting existing work.
+#### Windows — Command Prompt (cmd)
+
+In File Explorer, open the extracted repository root, type `cmd` into the address bar and press Enter. Run the following commands individually:
+
+```cmd
+mysql -u root -p -e "CREATE DATABASE database14 CHARACTER SET utf8mb4;"
+mysql -u root -p database14 < "Group14_IMPC_Final_Reproducible_Pipeline\database14.sql"
+```
+
+#### Windows — PowerShell
+
+Open PowerShell in the extracted repository root and run the following commands individually. Use MySQL's `source` command rather than the `<` input-redirection syntax, which is not supported in PowerShell.
+
+```powershell
+mysql -u root -p -e "CREATE DATABASE database14 CHARACTER SET utf8mb4;"
+mysql -u root -p database14 -e "source Group14_IMPC_Final_Reproducible_Pipeline/database14.sql"
+```
+
+See the [MySQL batch-mode documentation](https://dev.mysql.com/doc/refman/9.7/en/batch-mode.html) for the `source` syntax.
+
+**Windows troubleshooting:** If `mysql` is not recognised, ensure the compatible MySQL command-line client (`mysql.exe`) is installed and its `bin` directory is on your Windows PATH, then reopen Command Prompt or PowerShell. Alternatively, use DBeaver (Option B). If the client cannot connect, check that MySQL Server is running and that your connection credentials are correct. Do not continue if database creation or import reports an error.
+
+After importing successfully, follow **Verify the restored database** below. The Windows commands follow documented MySQL syntax but have not been independently tested on Windows.
 
 ### Option B — DBeaver
 
